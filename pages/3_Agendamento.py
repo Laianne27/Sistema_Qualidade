@@ -170,6 +170,43 @@ else:
         </div>
         """
         st.markdown(ticket_html, unsafe_allow_html=True)
+
+        # --- Cruzamento Automático com Pedidos de Compra ERP ---
+        if fornecedor_display:
+            cnpj_cruzamento = (
+                st.session_state.get("fornecedor_logado_cnpj")
+                if perfil == "Fornecedor"
+                else fornecedores.loc[fornecedores['display'] == fornecedor_display, 'CNPJ'].iloc[0]
+            )
+            try:
+                df_pedidos_forn = executar_query(
+                    """
+                    SELECT NumeroPedido as 'Pedido ERP', Insumo, QuantidadeAutorizada as 'Autorizado (Kg)'
+                    FROM pedidos_compra
+                    WHERE CNPJFornecedor = ? AND Status = 'Aberto'
+                    """,
+                    (cnpj_cruzamento,),
+                )
+                if not df_pedidos_forn.empty:
+                    st.markdown("<br>", unsafe_allow_html=True)
+                    st.subheader("📑 Pedidos ERP Abertos (Cruzamento)")
+                    st.dataframe(df_pedidos_forn, use_container_width=True, hide_index=True)
+                    if tipo_insumo.strip():
+                        match_insumo = df_pedidos_forn[
+                            df_pedidos_forn["Insumo"].str.lower() == tipo_insumo.strip().lower()
+                        ]
+                        if not match_insumo.empty:
+                            vol_aut = float(match_insumo["Autorizado (Kg)"].sum())
+                            if quantidade_esperada > vol_aut:
+                                st.warning(
+                                    f"⚠️ Volume digitado ({quantidade_esperada:,.0f} Kg) excede o Pedido ERP ({vol_aut:,.0f} Kg).".replace(",", ".")
+                                )
+                            else:
+                                st.success(
+                                    f"✅ Insumo autorizado pelo ERP (Pedido {match_insumo['Pedido ERP'].iloc[0]} — limite {vol_aut:,.0f} Kg).".replace(",", ".")
+                                )
+            except Exception:
+                pass
         
         # --- Ocupação da Doca ---
         st.markdown("<br>", unsafe_allow_html=True)

@@ -3,6 +3,7 @@ import sqlite3
 from datetime import datetime
 from utils.db import executar_query, executar_dml
 from utils.theme import aplicar_tema
+from utils.webhooks import disparar_evento
 
 # Configuração da página e design
 aplicar_tema("Gestão de Quarentena", "🛡️")
@@ -177,6 +178,24 @@ else:
                                     executar_dml(
                                         "UPDATE agendamentos SET Status = ? WHERE NotaFiscal = ?",
                                         (status_final, row['NotaFiscal'])
+                                    )
+
+                                    # 3. Dispara webhooks ativos configurados no Hub de Integrações
+                                    disparar_evento(
+                                        "qualidade.quarentena.decisao",
+                                        {
+                                            "analise_id": int(row['AnaliseID']),
+                                            "fornecedor": row['NomeEmpresa'],
+                                            "insumo": row['Insumo'],
+                                            "nota_fiscal": row['NotaFiscal'],
+                                            "lote": row['LoteFornecedor'],
+                                            "status_final": status_final,
+                                            "desvio_liberado": bool(liberado),
+                                            "desconto_comercial_pct": desconto_comercial,
+                                            "autorizador": autorizador,
+                                            "justificativa": just_texto,
+                                            "data_hora_decisao": data_hora_agora,
+                                        },
                                     )
                                     
                                     st.success(mensagem_sucesso)

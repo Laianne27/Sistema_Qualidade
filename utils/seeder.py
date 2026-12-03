@@ -24,6 +24,7 @@ def popular_banco(limpar_tabelas=True):
             cursor.execute("DELETE FROM agendamentos;")
             cursor.execute("DELETE FROM analises;")
             cursor.execute("DELETE FROM pesagens;")
+            cursor.execute("DELETE FROM pedidos_compra;")
             cursor.execute("DELETE FROM fornecedores;")
             cursor.execute("PRAGMA foreign_keys = ON;")
             
@@ -73,6 +74,19 @@ def popular_banco(limpar_tabelas=True):
                 INSERT INTO veiculos (Placa, Modelo, Tipo, MotoristaID)
                 VALUES (?, ?, ?, ?)
             """, (placa, mod, tipo, mid))
+
+        # 3.1 Inserir Pedidos de Compra ERP iniciais para demonstração do cruzamento
+        agora_str = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        pedidos_erp = [
+            ("PED-2026-901", "12.345.678/0001-90", "Milho em Grão", 250000.0, agora_str, "Aberto"),
+            ("PED-2026-902", "98.765.432/0001-21", "Soja", 300000.0, agora_str, "Aberto"),
+            ("PED-2026-903", "45.678.901/0001-34", "Trigo", 200000.0, agora_str, "Aberto"),
+        ]
+        for num_ped, cnpj_ped, ins_ped, qtd_ped, dt_imp, st_ped in pedidos_erp:
+            cursor.execute("""
+                INSERT OR REPLACE INTO pedidos_compra (NumeroPedido, CNPJFornecedor, Insumo, QuantidadeAutorizada, DataImportacao, Status)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (num_ped, cnpj_ped, ins_ped, qtd_ped, dt_imp, st_ped))
 
         # 4. Geração Dinâmica de Dados Históricos (90 dias)
         hoje = datetime.now().date()

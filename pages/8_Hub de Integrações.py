@@ -6,6 +6,7 @@ import sqlite3
 from datetime import datetime
 from utils.db import executar_query, executar_dml
 from utils.theme import aplicar_tema
+from utils.webhooks import disparar_webhook_url
 
 # Configuração da página e temas
 aplicar_tema("Hub de Integrações", "🔌")
@@ -177,67 +178,191 @@ else:
         st.markdown(
             """
             Carregue a planilha de Pedidos de Compra abertos em seu ERP (Bling, SAP, Totvs) 
-            para cruzar os agendamentos com as autorizações reais de compras da empresa.
+            e **salve no banco de dados** para cruzar automaticamente os agendamentos e volumes na portaria.
             """
         )
-        
+
         # CSV de teste
         csv_mock = "NumeroPedido,CNPJFornecedor,Insumo,QuantidadeAutorizada\n" \
-                   "PED-2026-901,12.345.678/0001-90,Milho em Grão,45000\n" \
-                   "PED-2026-902,98.765.432/0001-21,Soja em Grão,60000\n" \
-                   "PED-2026-903,45.678.901/0001-34,Trigo em Grão,32000"
-                   
+                   "PED-2026-901,12.345.678/0001-90,Milho em Grão,120000\n" \
+                   "PED-2026-902,98.765.432/0001-21,Soja,150000\n" \
+                   "PED-2026-903,45.678.901/0001-34,Trigo,90000"
+
         st.download_button(
             label="📥 Baixar CSV de Pedidos de Teste (Mock)",
             data=csv_mock,
             file_name="pedidos_compras_erp.csv",
             mime="text/csv"
         )
-        
+
         st.divider()
 
         uploaded_csv = st.file_uploader("Selecione o arquivo CSV de Pedidos do ERP", type=["csv"])
-        
+
         if uploaded_csv:
             try:
                 df_csv = pd.read_csv(uploaded_csv)
-                st.success("✅ Arquivo de pedidos carregado com sucesso!")
-                
-                # Renomeia colunas para visualização premium
-                df_show_csv = df_csv.rename(columns={
-                    'NumeroPedido': 'Nº Pedido ERP',
-                    'CNPJFornecedor': 'CNPJ Fornecedor',
-                    'Insumo': 'Insumo Autorizado',
-                    'QuantidadeAutorizada': 'Volume Autorizado (Kg)'
-                })
-                st.dataframe(df_show_csv, use_container_width=True, hide_index=True)
-                
-                st.info("💡 Estes pedidos integrados agora podem ser cruzados na triagem da portaria para validar a entrega.")
+                colunas_esperadas = {"NumeroPedido", "CNPJFornecedor", "Insumo", "QuantidadeAutorizada"}
+                if not colunas_esperadas.issubset(set(df_csv.columns)):
+                    st.error(f"❌ O CSV deve conter as colunas: {', '.join(sorted(colunas_esperadas))}")
+                else:
+                    st.success(f"✅ Arquivo lido com sucesso ({len(df_csv)} pedido(s) encontrado(s)).")
+                    df_show_csv = df_csv.rename(columns={
+                        'NumeroPedido': 'Nº Pedido ERP',
+                        'CNPJFornecedor': 'CNPJ Fornecedor',
+                        'Insumo': 'Insumo Autorizado',
+                        'QuantidadeAutorizada': 'Volume Autorizado (Kg)'
+                    })
+                    st.dataframe(df_show_csv, use_container_width=True, hide_index=True)
+
+                    if st.button("💾 Salvar Pedidos no Banco de Dados", type="primary"):
+                        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                        salvos = 0
+                        for _, row_p in df_csv.iterrows():
+                            executar_dml(
+                                """
+                                INSERT INTO pedidos_compra (NumeroPedido, CNPJFornecedor, Insumo, QuantidadeAutorizada, DataImportacao, Status)
+                                VALUES (?, ?, ?, ?, ?, 'Aberto')
+                                ON CONFLICT(NumeroPedido) DO UPDATE SET
+                                    CNPJFornecedor = excluded.CNPJFornecedor,
+                                    Insumo = excluded.Insumo,
+                                    QuantidadeAutorizada = excluded.QuantidadeAutorizada,
+                                    DataImportacao = excluded.DataImportacao
+                                """,
+                                (
+                                    str(row_p["NumeroPedido"]).strip(),
+                                    str(row_p["CNPJFornecedor"]).strip(),
+                                    str(row_p["Insumo"]).strip(),
+                                    float(row_p["QuantidadeAutorizada"]),
+                                    agora,
+                                ),
+                            )
+                            salvos += 1
+                        st.success(f"✅ **{salvos}** pedido(s) de compra persistido(s) no banco de dados!")
+                        st.toast("Pedidos ERP sincronizados!", icon="📊")
+                        st.rerun()
             except Exception as e:
                 st.error(f"Erro ao ler arquivo CSV: {e}")
 
+        st.divider()
+        st.subheader("🔄 Cruzamento Automático: Pedidos ERP vs. Agendamentos")
+        try:
+            df_pedidos_db = executar_query(
+                """
+                SELECT p.NumeroPedido, p.CNPJFornecedor,
+                       COALESCE(f.NomeEmpresa, 'Fornecedor Não Cadastrado') as Fornecedor,
+                       p.Insumo, p.QuantidadeAutorizada,
+                       COALESCE((
+                           SELECT SUM(a.QuantidadeEsperada)
+                           FROM agendamentos a
+                           WHERE a.FornecedorCNPJ = p.CNPJFornecedor
+                             AND LOWER(a.TipoInsumo) = LOWER(p.Insumo)
+                             AND a.Status NOT IN ('Reprovado', 'Recusado')
+                       ), 0) as VolumeAgendado,
+                       p.DataImportacao
+                FROM pedidos_compra p
+                LEFT JOIN fornecedores f ON f.CNPJ = p.CNPJFornecedor
+                ORDER BY p.DataImportacao DESC
+                """
+            )
+            if df_pedidos_db.empty:
+                st.info("ℹ️ Nenhum pedido de compra ERP salvo ainda. Faça upload de um CSV acima para iniciar o cruzamento.")
+            else:
+                def classificar_cruzamento(r):
+                    if r["VolumeAgendado"] == 0:
+                        return "⏳ Sem Agendamento"
+                    if r["VolumeAgendado"] <= r["QuantidadeAutorizada"]:
+                        return "✅ Dentro do Pedido"
+                    return "⚠️ Excede Autorizado"
+
+                df_pedidos_db["Conciliação"] = df_pedidos_db.apply(classificar_cruzamento, axis=1)
+                df_pedidos_db["Saldo (Kg)"] = df_pedidos_db["QuantidadeAutorizada"] - df_pedidos_db["VolumeAgendado"]
+                df_exibir = df_pedidos_db.rename(columns={
+                    "NumeroPedido": "Nº Pedido",
+                    "CNPJFornecedor": "CNPJ",
+                    "QuantidadeAutorizada": "Autorizado (Kg)",
+                    "VolumeAgendado": "Agendado (Kg)",
+                    "DataImportacao": "Importado em",
+                })
+                st.dataframe(df_exibir, use_container_width=True, hide_index=True)
+        except Exception as e:
+            st.error(f"Erro ao cruzar pedidos ERP: {e}")
+
     # --- 3. ABA: CONSOLE DE DISPARO DE WEBHOOKS ---
     with tab_webhooks:
-        st.subheader("Console de Webhooks de Qualidade")
+        st.subheader("Console de Webhooks de Qualidade (Disparo Real)")
         st.markdown(
             """
-            Configure o disparo automático de eventos de rede (**Webhooks**). 
-            Sempre que uma análise técnica mudar de status (Aprovada, Reprovada ou Quarentena), 
-            o QualiHub enviará um payload JSON contendo o parecer final para o endpoint cadastrado.
+            Cadastre endpoints HTTP reais do seu ERP ou middleware (n8n, Make, Zapier, API própria). 
+            Sempre que uma **Análise de Qualidade** ou **Decisão de Quarentena** for gravada, o QualiHub enviará automaticamente um POST JSON para os webhooks ativos.
             """
         )
-        
-        webhook_url = st.text_input(
-            "URL do Webhook Receptor (Ex: endpoint do seu ERP)",
-            value="https://api.meuerp.com.br/v1/qualidade/recebimento",
-            placeholder="Insira a URL de recepção..."
-        )
-        
+
+        # Cadastro de novo webhook persistente
+        with st.form("form_novo_webhook", clear_on_submit=True):
+            col_w1, col_w2, col_w3 = st.columns([3, 5, 3])
+            with col_w1:
+                wh_nome = st.text_input("Nome da Integração *", placeholder="Ex: ERP Bling / n8n")
+            with col_w2:
+                wh_url = st.text_input("URL do Endpoint (HTTP/HTTPS) *", placeholder="https://webhook.site/...")
+            with col_w3:
+                wh_evento = st.selectbox(
+                    "Evento Gatilho",
+                    options=[
+                        "todos",
+                        "qualidade.analise.finalizada",
+                        "qualidade.quarentena.decisao",
+                    ],
+                )
+            if st.form_submit_button("💾 Salvar Webhook Ativo"):
+                if not (wh_nome.strip() and wh_url.strip().startswith(("http://", "https://"))):
+                    st.warning("⚠️ Informe um nome e uma URL válida iniciando com http:// ou https://.")
+                else:
+                    executar_dml(
+                        """
+                        INSERT INTO webhooks_config (Nome, Url, Evento, Ativo, DataCriacao)
+                        VALUES (?, ?, ?, 1, ?)
+                        """,
+                        (wh_nome.strip(), wh_url.strip(), wh_evento, datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+                    )
+                    st.success(f"✅ Webhook **{wh_nome}** salvo e ativado!")
+                    st.rerun()
+
+        # Lista de Webhooks cadastrados
+        df_hooks = executar_query("SELECT ID, Nome, Url, Evento, Ativo, DataCriacao FROM webhooks_config ORDER BY ID DESC")
+        if not df_hooks.empty:
+            st.markdown("**🔗 Webhooks Configurados:**")
+            for _, hk in df_hooks.iterrows():
+                with st.container(border=True):
+                    c1, c2, c3, c4 = st.columns([3, 4, 2, 2])
+                    status_lbl = "🟢 Ativo" if hk["Ativo"] == 1 else "⚪ Pausado"
+                    c1.markdown(f"**{hk['Nome']}** ({status_lbl})")
+                    c2.code(hk["Url"], language=None)
+                    c3.caption(f"Evento: `{hk['Evento']}`")
+                    with c4:
+                        col_b1, col_b2 = st.columns(2)
+                        novo_st = 0 if hk["Ativo"] == 1 else 1
+                        lbl_toggle = "⏸️" if hk["Ativo"] == 1 else "▶️"
+                        if col_b1.button(lbl_toggle, key=f"tog_wh_{hk['ID']}", help="Ativar/Pausar webhook"):
+                            executar_dml("UPDATE webhooks_config SET Ativo = ? WHERE ID = ?", (novo_st, int(hk["ID"])))
+                            st.rerun()
+                        if col_b2.button("🗑️", key=f"del_wh_{hk['ID']}", help="Remover webhook"):
+                            executar_dml("DELETE FROM webhooks_config WHERE ID = ?", (int(hk["ID"]),))
+                            st.rerun()
+        else:
+            st.info("ℹ️ Nenhum webhook cadastrado ainda. Cadastre acima para ativar disparos automáticos.")
+
         st.divider()
-        st.subheader("🧪 Simular Disparo de Evento")
-        st.write("Escolha uma carga para simular o payload JSON de integração que o ERP receberia:")
-        
-        # Busca última análise para simulação
+        st.subheader("🧪 Testar Disparo de Evento")
+
+        url_teste = st.text_input(
+            "URL para Teste de Disparo (HTTP POST Real)",
+            value=df_hooks["Url"].iloc[0] if not df_hooks.empty else "https://httpbin.org/post",
+            placeholder="https://...",
+            help="Dica: use https://httpbin.org/post ou uma URL do webhook.site para testar uma requisição real."
+        )
+
+        # Busca última análise para payload de teste
         last_analise = executar_query("""
             SELECT a.ID, f.NomeEmpresa, a.Insumo, a.NotaFiscal, a.StatusLote, a.Umidade, a.DataHora
             FROM analises a
@@ -245,13 +370,13 @@ else:
             ORDER BY a.DataHora DESC
             LIMIT 1
         """)
-        
+
         if last_analise.empty:
-            st.info("Nenhuma análise no histórico para simular.")
+            st.info("Nenhuma análise no histórico para montar o payload de teste.")
         else:
             row_l = last_analise.iloc[0]
             mock_payload = {
-                "event": "qualidade.recebimento.finalizado",
+                "event": "qualidade.analise.finalizada",
                 "timestamp": datetime.now().strftime('%Y-%m-%dT%H:%M:%S'),
                 "data": {
                     "analise_id": int(row_l['ID']),
@@ -263,12 +388,35 @@ else:
                     "data_hora_inspecao": row_l['DataHora']
                 }
             }
-            
+
             st.json(mock_payload)
-            
-            if st.button("⚡ Testar Envio de Payload (Simulado)"):
-                st.toast("Disparando Webhook simulado para o ERP...", icon="🔌")
-                st.success(f"✔️ Webhook enviado! Resposta do servidor ERP: HTTP 200 OK (Evento: {mock_payload['event']})")
+
+            if st.button("🚀 Disparar Webhook Real (HTTP POST)", type="primary"):
+                with st.spinner("Enviando requisição HTTP POST..."):
+                    resultado = disparar_webhook_url(url_teste.strip(), mock_payload["event"], mock_payload)
+                if resultado["sucesso"]:
+                    st.toast("Webhook entregue com sucesso!", icon="🔌")
+                    st.success(f"✔️ Webhook entregue! HTTP {resultado['status_code']}")
+                else:
+                    st.error(f"❌ Falha na entrega (HTTP {resultado['status_code']}): {resultado['resposta']}")
+
+        st.divider()
+        st.subheader("📜 Histórico de Disparos (Logs)")
+        df_logs = executar_query(
+            """
+            SELECT DataHora as 'Data/Hora', Evento, Url as 'Endpoint',
+                   StatusCode as 'HTTP',
+                   CASE WHEN Sucesso = 1 THEN '✅ Sucesso' ELSE '❌ Falha' END as 'Resultado',
+                   Resposta
+            FROM webhooks_logs
+            ORDER BY ID DESC
+            LIMIT 20
+            """
+        )
+        if df_logs.empty:
+            st.caption("Nenhum disparo de webhook registrado até o momento.")
+        else:
+            st.dataframe(df_logs, use_container_width=True, hide_index=True)
 
     # --- 4. ABA: APIS E DESENVOLVEDORES ---
     with tab_api:

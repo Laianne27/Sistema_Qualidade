@@ -3,6 +3,7 @@ import sqlite3
 from datetime import datetime
 from utils.db import executar_query, executar_dml
 from utils.theme import aplicar_tema
+from utils.webhooks import disparar_evento
 
 # Configuração da página e estilos
 aplicar_tema("Análise de Recebimento", "🧪")
@@ -365,6 +366,21 @@ else:
                     executar_dml(
                         "UPDATE agendamentos SET Status = ? WHERE NotaFiscal = ?",
                         (status_final, nota_fiscal)
+                    )
+
+                    # Dispara webhooks ativos configurados no Hub de Integrações
+                    disparar_evento(
+                        "qualidade.analise.finalizada",
+                        {
+                            "fornecedor": fornecedor_selecionado,
+                            "insumo": insumo_selecionado,
+                            "nota_fiscal": nota_fiscal,
+                            "lote": lote,
+                            "status_qualidade": status_final,
+                            "umidade_medida": umidade,
+                            "analista": analista,
+                            "data_hora_inspecao": data_hora_agora,
+                        },
                     )
                     
                     st.session_state.ultima_analise = {

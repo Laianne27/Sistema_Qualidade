@@ -109,6 +109,58 @@ def inicializar_banco():
         );
         """)
 
+        # 7. Tabela de Usuários (Autenticação Interna)
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS usuarios (
+            ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            Username TEXT UNIQUE NOT NULL,
+            Nome TEXT NOT NULL,
+            Perfil TEXT NOT NULL,
+            SenhaHash TEXT NOT NULL,
+            Salt TEXT NOT NULL,
+            Ativo INTEGER DEFAULT 1
+        );
+        """)
+
+        # 8. Tabela de Pedidos de Compra ERP (Importação CSV)
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS pedidos_compra (
+            ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            NumeroPedido TEXT UNIQUE NOT NULL,
+            CNPJFornecedor TEXT NOT NULL,
+            Insumo TEXT NOT NULL,
+            QuantidadeAutorizada REAL NOT NULL,
+            DataImportacao TEXT NOT NULL,
+            Status TEXT NOT NULL DEFAULT 'Aberto'
+        );
+        """)
+
+        # 9. Tabela de Configuração de Webhooks
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS webhooks_config (
+            ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            Nome TEXT NOT NULL,
+            Url TEXT NOT NULL,
+            Evento TEXT NOT NULL,
+            Ativo INTEGER DEFAULT 1,
+            DataCriacao TEXT NOT NULL
+        );
+        """)
+
+        # 10. Tabela de Logs de Disparo de Webhooks
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS webhooks_logs (
+            ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            Evento TEXT NOT NULL,
+            Url TEXT NOT NULL,
+            Payload TEXT NOT NULL,
+            StatusCode INTEGER,
+            Resposta TEXT,
+            Sucesso INTEGER DEFAULT 0,
+            DataHora TEXT NOT NULL
+        );
+        """)
+
         # Código de migração de banco para compatibilidade se o banco já existir
         cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='analises';")
         if cursor.fetchone():
@@ -135,11 +187,13 @@ def inicializar_banco():
             if "DesvioDataHora" not in columns:
                 cursor.execute("ALTER TABLE analises ADD COLUMN DesvioDataHora TEXT;")
         
-        # 7. Índices de Otimização de Performance
+        # 11. Índices de Otimização de Performance
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_agendamentos_data ON agendamentos (DataAgendada);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_analises_datahora ON analises (DataHora);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_agendamentos_cnpj ON agendamentos (FornecedorCNPJ);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_analises_fornecedor ON analises (FornecedorID);")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_pedidos_cnpj ON pedidos_compra (CNPJFornecedor);")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_webhooks_logs_data ON webhooks_logs (DataHora);")
         
         conn.commit()
 

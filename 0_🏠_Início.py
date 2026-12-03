@@ -3,9 +3,17 @@ import pandas as pd
 from datetime import datetime
 from utils.db import inicializar_banco, executar_query
 from utils.theme import aplicar_tema
+from utils.auth import (
+    garantir_usuarios_padrao,
+    autenticar_usuario,
+    criar_usuario,
+    alterar_senha,
+    listar_usuarios,
+)
 
-# Inicialização do banco de dados (tabelas e schema)
+# Inicialização do banco de dados (tabelas, schema e usuários padrão)
 inicializar_banco()
+garantir_usuarios_padrao()
 
 # Se o banco de dados estiver completamente vazio, popula automaticamente com dados ricos de teste
 try:
@@ -13,24 +21,22 @@ try:
     if df_check.empty or int(df_check['total'].iloc[0]) == 0:
         from utils.seeder import popular_banco
         popular_banco(limpar_tabelas=True)
-except Exception as e:
+except Exception:
     pass
 
-# --- PAINEL LATERAL: CONTROLE DE PERFIL DE ACESSO ---
-st.sidebar.markdown("### 👤 Controle de Acesso")
-perfil = st.sidebar.selectbox(
-    "Perfil Operacional",
-    options=["Administrador", "Portaria", "Laboratório", "Fornecedor"],
-    key="role" # define st.session_state.role
-)
-
-# Inicializa variáveis no Session State para segurança de dados do Fornecedor
+# --- INICIALIZAÇÃO DO SESSION STATE ---
+if "usuario_autenticado" not in st.session_state:
+    st.session_state["usuario_autenticado"] = None
 if "fornecedor_logado_nome" not in st.session_state:
     st.session_state["fornecedor_logado_nome"] = None
 if "fornecedor_logado_cnpj" not in st.session_state:
     st.session_state["fornecedor_logado_cnpj"] = None
 if "fornecedor_cnpj_input" not in st.session_state:
     st.session_state["fornecedor_cnpj_input"] = ""
+if "role" not in st.session_state:
+    st.session_state["role"] = None
+if "user_name" not in st.session_state:
+    st.session_state["user_name"] = ""
 
 def formatar_cnpj(cnpj_raw):
     digitos = "".join(filter(str.isdigit, cnpj_raw))
@@ -38,21 +44,78 @@ def formatar_cnpj(cnpj_raw):
         return f"{digitos[0:2]}.{digitos[2:5]}.{digitos[5:8]}/{digitos[8:12]}-{digitos[12:14]}"
     return cnpj_raw
 
-if perfil == "Fornecedor":
+# --- PAINEL LATERAL: CONTROLE DE ACESSO E AUTENTICAÇÃO ---
+st.sidebar.markdown("### 🔐 Controle de Acesso")
+modo_acesso = st.sidebar.radio(
+    "Tipo de Acesso",
+    options=["🏢 Equipe Interna", "🚚 Portal do Fornecedor"],
+    key="modo_acesso",
+    horizontal=False,
+)
+
+perfil = None
+
+if modo_acesso == "🏢 Equipe Interna":
+    usuario_atual = st.session_state.get("usuario_autenticado")
+    if usuario_atual:
+        perfil = usuario_atual["perfil"]
+        st.session_state["role"] = perfil
+        st.session_state["user_name"] = usuario_atual["nome"]
+
+        st.sidebar.success(
+            f"👤 **{usuario_atual['nome']}**\n\n"
+            f"Perfil: `{perfil}`"
+        )
+        if st.sidebar.button("🚪 Sair da Conta", use_container_width=True):
+            st.session_state["usuario_autenticado"] = None
+            st.session_state["role"] = None
+            st.session_state["user_name"] = ""
+            st.rerun()
+    else:
+        st.session_state["role"] = None
+        st.session_state["user_name"] = ""
+        with st.sidebar.form("form_login_sidebar"):
+            st.markdown("**Login da Equipe Interna**")
+            login_user = st.text_input("Usuário", placeholder="Ex: admin")
+            login_pass = st.text_input("Senha", type="password", placeholder="Digite sua senha")
+            btn_login = st.form_submit_button("🔑 Entrar", use_container_width=True)
+
+            if btn_login:
+                user_ok = autenticar_usuario(login_user, login_pass)
+                if user_ok:
+                    st.session_state["usuario_autenticado"] = user_ok
+                    st.session_state["role"] = user_ok["perfil"]
+                    st.session_state["user_name"] = user_ok["nome"]
+                    st.rerun()
+                else:
+                    st.error("❌ Usuário ou senha inválidos.")
+
+        with st.sidebar.expander("🔑 Credenciais de Demonstração"):
+            st.caption("Use uma das contas padrão para testar:")
+            st.markdown(
+                """
+                - **Admin:** `admin` / `admin123`
+                - **Portaria:** `portaria` / `portaria123`
+                - **Laboratório:** `laboratorio` / `lab123`
+                """
+            )
+else:
+    perfil = "Fornecedor"
+    st.session_state["role"] = "Fornecedor"
     cnpj_input = st.sidebar.text_input(
         "CNPJ da Empresa",
         value=st.session_state["fornecedor_cnpj_input"],
         placeholder="Digite o CNPJ...",
         help="Insira o CNPJ cadastrado para acessar a sua área."
     )
-    
+
     st.session_state["fornecedor_cnpj_input"] = cnpj_input
-    
+
     if cnpj_input.strip():
         cnpj_formatado = formatar_cnpj(cnpj_input)
         cnpj_limpo = "".join(filter(str.isdigit, cnpj_input))
         forn_query = executar_query(
-            "SELECT NomeEmpresa, CNPJ FROM fornecedores WHERE CNPJ = ? OR CNPJ = ?", 
+            "SELECT NomeEmpresa, CNPJ FROM fornecedores WHERE CNPJ = ? OR CNPJ = ?",
             (cnpj_formatado, cnpj_limpo)
         )
         if not forn_query.empty:
@@ -77,6 +140,39 @@ def show_inicio():
     
     st.title("🏢 QualiHub - Sistema de Gestão da Qualidade")
     st.markdown("---")
+
+    # Tela de boas-vindas e login centralizado quando Equipe Interna ainda não autenticou
+    if perfil is None:
+        col_intro, col_login = st.columns([6, 4])
+        with col_intro:
+            st.header("Bem-vindo(a) ao QualiHub")
+            st.write(
+                """
+                Plataforma integrada para automação, governança e controle de qualidade no recebimento 
+                de insumos para pequenas e médias indústrias alimentícias.
+                """
+            )
+            st.info(
+                "🔐 **Acesso Protegido:** Faça login com seu usuário e senha corporativos ao lado "
+                "(ou na barra lateral) para liberar os módulos de **Administração**, **Portaria** ou **Laboratório**.\n\n"
+                "🚚 **É fornecedor?** Selecione **Portal do Fornecedor** na barra lateral para acessar com seu CNPJ ou realizar o autocadastro."
+            )
+        with col_login:
+            with st.form("form_login_main"):
+                st.subheader("🔑 Login Equipe Interna")
+                u_main = st.text_input("Usuário", placeholder="admin / portaria / laboratorio")
+                p_main = st.text_input("Senha", type="password", placeholder="Digite sua senha")
+                ok_main = st.form_submit_button("Entrar no Sistema", type="primary", use_container_width=True)
+                if ok_main:
+                    user_ok = autenticar_usuario(u_main, p_main)
+                    if user_ok:
+                        st.session_state["usuario_autenticado"] = user_ok
+                        st.session_state["role"] = user_ok["perfil"]
+                        st.session_state["user_name"] = user_ok["nome"]
+                        st.rerun()
+                    else:
+                        st.error("❌ Usuário ou senha inválidos.")
+        return
     
     # 1. CÁLCULO DE MÉTRICAS DINÂMICAS DO PAINEL
     try:
@@ -237,9 +333,43 @@ def show_inicio():
                 st.write("### 🏁 6. Decisão")
                 st.write("Emissão de laudo final automático: **Aprovado**, **Aprovado com Desconto (Restrição)** ou **Reprovado**.")
 
-        # Seção de Testes / Seeder (Somente para Administrador)
+        # Seção de Gestão e Testes (Somente para Administrador)
         if perfil == "Administrador":
             st.markdown("---")
+            with st.expander("👥 Gestão de Usuários e Senhas (Admin)"):
+                df_users = listar_usuarios()
+                if not df_users.empty:
+                    st.dataframe(df_users, use_container_width=True, hide_index=True)
+
+                col_u1, col_u2 = st.columns(2)
+                with col_u1:
+                    with st.form("form_novo_usuario", clear_on_submit=True):
+                        st.markdown("**➕ Criar Novo Usuário Interno**")
+                        novo_user = st.text_input("Usuário (login)", placeholder="ex: joao.portaria")
+                        novo_nome = st.text_input("Nome Completo", placeholder="Ex: João Silva")
+                        novo_perfil = st.selectbox("Perfil", ["Administrador", "Portaria", "Laboratório"])
+                        nova_senha = st.text_input("Senha Inicial", type="password")
+                        if st.form_submit_button("💾 Criar Usuário"):
+                            ok, msg = criar_usuario(novo_user, novo_nome, novo_perfil, nova_senha)
+                            if ok:
+                                st.success(f"✅ {msg}")
+                                st.rerun()
+                            else:
+                                st.error(f"❌ {msg}")
+
+                with col_u2:
+                    with st.form("form_alterar_senha", clear_on_submit=True):
+                        st.markdown("**🔑 Redefinir Senha de Usuário**")
+                        lista_usernames = df_users["Username"].tolist() if not df_users.empty else []
+                        alvo_user = st.selectbox("Usuário", options=lista_usernames)
+                        senha_reset = st.text_input("Nova Senha", type="password")
+                        if st.form_submit_button("🔄 Atualizar Senha"):
+                            ok, msg = alterar_senha(alvo_user, senha_reset)
+                            if ok:
+                                st.success(f"✅ {msg}")
+                            else:
+                                st.error(f"❌ {msg}")
+
             with st.expander("🧪 Ambiente de Desenvolvimento / Testes (Admin)"):
                 st.write("Carregue dados fictícios de demonstração para simular o uso operacional imediatamente.")
                 if st.button("⚡ Popular Banco de Dados"):

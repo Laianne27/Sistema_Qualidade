@@ -164,9 +164,11 @@ Sistema_Qualidade/
 │   └── 8_Hub de Integrações.py        # Processamento de XML NF-e, importação CSV ERP e Webhooks
 │
 ├── utils/                      # Módulos utilitários internos
-│   ├── db.py                   # Inicialização de tabelas, conexões e funções DML/Query
+│   ├── auth.py                 # Autenticação interna com PBKDF2-HMAC-SHA256 e gestão de usuários
+│   ├── db.py                   # Inicialização de tabelas, conexões, índices e funções DML/Query
 │   ├── seeder.py               # Gerador de massa de testes de 90 dias com distribuição realista
-│   └── theme.py                # Configurações globais de layout e tema premium (glassmorphism)
+│   ├── theme.py                # Configurações globais de layout, tema premium e badges DRY
+│   └── webhooks.py             # Disparo HTTP POST real de Webhooks e registro de logs
 │
 ├── fornecedores.db             # Banco de dados SQLite local (gerado na primeira inicialização)
 ├── requirements.txt            # Dependências básicas do projeto
@@ -177,9 +179,10 @@ Sistema_Qualidade/
 
 ## 🛠️ Detalhamento dos Módulos
 
-### 🏠 0. Início e Roteador Central (RBAC)
-* **Controle de Perfil (Role-Based Access Control):** Sidebar dinâmica que alterna o perfil operacional do usuário:
-  * **Administrador:** Acesso total a todos os módulos, histórico completo e reset/carga de dados simulados (Seeder).
+### 🏠 0. Início e Roteador Central (RBAC + Autenticação Real)
+* **Autenticação Segura (PBKDF2-SHA256):** A equipe interna acessa mediante usuário e senha criptografados no banco de dados (com contas padrão de demonstração: `admin`/`admin123`, `portaria`/`portaria123`, `laboratorio`/`lab123` e painel de gestão de usuários/senhas exclusivo para o Administrador).
+* **Controle de Perfil (Role-Based Access Control):** Sidebar dinâmica que separa **Equipe Interna** e **Portal do Fornecedor**:
+  * **Administrador:** Acesso total a todos os módulos, histórico completo, gestão de usuários e reset/carga de dados simulados (Seeder).
   * **Portaria:** Acesso restrito a motoristas/veículos, agendamentos, pesagens e fila de janelas.
   * **Laboratório:** Acesso restrito a fila de janelas e análises físico-químicas de qualidade.
   * **Fornecedor:** Área de login via CNPJ. Se autenticado, acessa seus motoristas/veículos, agendamentos e suas janelas de entrega. Caso contrário, tem acesso exclusivo e isolado à página de autocadastro.
@@ -236,8 +239,8 @@ Sistema_Qualidade/
   1. O autocadastro do fornecedor (caso não exista CNPJ na base).
   2. O agendamento imediato da carga para a data de hoje.
   3. Preenchimento automático do insumo cadastrado e do volume declarado na NF.
-* **Importador CSV de Pedidos:** Carrega planilhas contendo pedidos de compras liberados no ERP da indústria (SAP, Totvs, Bling) para cruzar com a triagem logística.
-* **Console de Webhooks:** Cadastro de URLs receptoras de ERP. O sistema monta o payload JSON exato a ser disparado no encerramento de cada avaliação de qualidade para atualizar o ERP de forma assíncrona.
+* **Importador CSV de Pedidos (Persistente):** Carrega planilhas de pedidos de compras liberados no ERP da indústria (SAP, Totvs, Bling), persiste os registros na tabela `pedidos_compra` e cruza automaticamente os volumes autorizados com os agendamentos da portaria (também exibido em tempo real na tela de Agendamento).
+* **Console de Webhooks (Disparo Real + Logs):** Cadastro e ativação de endpoints HTTP/HTTPS reais (`webhooks_config`), disparo automático via HTTP POST ao concluir análises ou decisões de quarentena, teste de disparo real e auditoria completa de entregas na tabela `webhooks_logs`.
 * **Especificações de API REST:** Modelos de requisição via cURL (com Bearer Token) e resposta em formato JSON para automação com Power BI e equipes de TI.
 
 ---
