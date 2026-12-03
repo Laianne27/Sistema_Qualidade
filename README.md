@@ -1,304 +1,101 @@
-# 🏢 QUALIHUB - Sistema Integrado de Gestão da Qualidade e Recebimento
+# 🏢 QualiHub 2.0 — Sistema Integrado de Gestão da Qualidade (SaaS)
 
-*Plataforma centralizada para automação, governança e integração do recebimento físico e regulatório de insumos na indústria alimentícia.*
-
----
-
-[![Python](https://img.shields.io/badge/Python-3.8%2B-blue?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.25%2B-red?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![SQLite](https://img.shields.io/badge/SQLite-3-lightgrey?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![Pandas](https://img.shields.io/badge/Pandas-2.0%2B-darkblue?style=for-the-badge&logo=pandas&logoColor=white)](https://pandas.pydata.org/)
+*Plataforma full-stack para automação, governança e integração do recebimento físico e regulatório de insumos em pequenas e médias indústrias alimentícias.*
 
 ---
 
-### 🚀 **Aplicação em Nuvem**
-
-**[Acesse a aplicação em produção aqui!](https://sistemaqualidade.streamlit.app/)**
-
----
-
-### 📸 **Interface do Usuário**
-
-![Captura de Tela da Aplicação](captura-tela-inicial.jpeg)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%2B-336791?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.11%2B-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Next.js](https://img.shields.io/badge/Next.js-15%20(App%20Router)-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-3.4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 
 ---
 
-## 📝 Sobre o Projeto
-
-O **QualiHub** foi desenvolvido para resolver o problema clássico da descentralização de informações em pequenas e médias indústrias alimentícias. Substituindo planilhas paralelas e controles manuais em papel por um fluxo digital auditável, a plataforma unifica a operação logística, o laboratório físico-químico e a gestão administrativa da qualidade em um ecossistema integrado.
-
-Ele cobre todo o ciclo de vida do recebimento:
-1. **Credenciamento**: Autocadastro de fornecedores e controle restrito de suas frotas (motoristas/veículos).
-2. **Planejamento**: Agendamento de janelas horárias com controle ativo de capacidade operacional de descarga.
-3. **Triagem Logística**: Monitoramento em tempo real de portaria e docas com painel semanal e diário de fila.
-4. **Laboratório e Conformidade**: Análise de parâmetros físico-químicos sob um motor de decisão inteligente e emissão de laudo certificado em HTML.
-5. **Pesagem e Balança**: Aferição física de peso bruto, tara, peso líquido e conciliação de "quebras" contra a Nota Fiscal.
-6. **Governança**: Liberação de lotes retidos sob desvios comerciais com descontos parametrizados ou reprovação imediata.
-7. **Ecossistema e Integrações**: Leitura automática de XML de NF-e, importação de pedidos em CSV de ERPs e disparo de webhooks JSON em tempo real.
-
----
-
-## 🗺️ Roadmap de Módulos e Funcionalidades
-
-Todas as etapas essenciais do ecossistema de recebimento de insumos foram concluídas e testadas:
-
-- [x] **Módulo 1: Cadastro de Fornecedores:** Autocadastro de parceiros comerciais com validação contra duplicidade de CNPJ e isolamento de onboarding de novos fornecedores.
-- [x] **Módulo 2: Motoristas e Veículos:** Vínculo de motoristas e frotas de veículos. Validação de CPF e placas exclusivas com restrição de visibilidade para dados próprios de cada fornecedor logado.
-- [x] **Módulo 3: Agendamento de Entregas:** Planejamento e reserva de janelas com controle visual em tempo real (barra de progresso) da capacidade máxima da planta por data.
-- [x] **Módulo 4: Painel e Fila de Janelas:** Painel de portaria diário em cards coloridos estilizados por status regulatório/logístico e calendário semanal de programação.
-- [x] **Módulo 5: Análise Físico-Química e Recebimento:** Coleta de múltiplos parâmetros por insumo, motor de decisão regulatório automático e emissão do Certificado de Qualidade com exportação HTML.
-- [x] **Módulo 6: Controle de Pesagem (Balança):** Balança de entrada (Peso Bruto) e saída (Tara) com cálculo de peso líquido efetivo e diferença percentual de quebra em relação à Nota Fiscal.
-- [x] **Módulo 7: Gestão e Liberação de Quarentena:** Painel administrativo restrito a gestores para autorização de lotes com desvio comercial e desconto financeiro, ou rejeição justificada com rastreamento auditável.
-- [x] **Módulo 8: Hub de Integrações ERP:** Upload inteligente de XML de NF-e, importador de pedidos CSV do ERP, disparo simulado de Webhooks JSON de qualidade e especificações técnicas de API REST.
-
----
-
-## 🗄️ Arquitetura do Banco de Dados
-
-A aplicação utiliza um banco de dados relacional **SQLite** (`fornecedores.db`) configurado com restrições de chaves estrangeiras (`FOREIGN KEY`) e regras rígidas de integridade referencial. O banco executa migrações automáticas de schema ao iniciar.
-
-### Diagrama Entidade-Relacionamento (ERD)
-
-```mermaid
-erDiagram
-    fornecedores {
-        INTEGER ID PK "AUTOINCREMENT"
-        TEXT NomeEmpresa "NOT NULL"
-        TEXT CNPJ UK "NOT NULL, Único"
-        TEXT Endereco
-        TEXT Email
-        TEXT Telefone
-    }
-    motoristas {
-        INTEGER ID PK "AUTOINCREMENT"
-        TEXT Nome "NOT NULL"
-        TEXT CPF UK "NOT NULL, Único"
-        TEXT Telefone
-        INTEGER FornecedorID FK "Referência: fornecedores(ID)"
-    }
-    veiculos {
-        INTEGER ID PK "AUTOINCREMENT"
-        TEXT Placa UK "NOT NULL, Único"
-        TEXT Modelo "NOT NULL"
-        TEXT Tipo
-        INTEGER MotoristaID FK "Referência: motoristas(ID)"
-    }
-    agendamentos {
-        INTEGER ID PK "AUTOINCREMENT"
-        TEXT FornecedorCNPJ FK "Referência: fornecedores(CNPJ)"
-        TEXT TipoInsumo "NOT NULL"
-        REAL QuantidadeEsperada "NOT NULL"
-        TEXT PlacaCaminhao "NOT NULL"
-        TEXT NomeMotorista
-        TEXT NotaFiscal UK "Único"
-        TEXT DataAgendada "NOT NULL"
-        TEXT Status "NOT NULL"
-        TEXT DataCadastro "NOT NULL"
-    }
-    analises {
-        INTEGER ID PK "AUTOINCREMENT"
-        INTEGER FornecedorID FK "Referência: fornecedores(ID)"
-        TEXT Insumo "NOT NULL"
-        TEXT NotaFiscal "NOT NULL"
-        TEXT LoteFornecedor "NOT NULL"
-        REAL Umidade "NOT NULL"
-        REAL Pureza
-        REAL Aflatoxina
-        REAL CapacidadeExpansao
-        REAL PesoHectolitrico
-        REAL TeorCinzas
-        REAL TeorFerro
-        TEXT StatusLote "NOT NULL"
-        TEXT Analista "NOT NULL"
-        TEXT DataHora "NOT NULL"
-        INTEGER DesvioLiberado
-        TEXT DesvioAutorizador
-        TEXT DesvioJustificativa
-        TEXT DesvioDataHora
-    }
-    pesagens {
-        INTEGER ID PK "AUTOINCREMENT"
-        INTEGER AgendamentoID FK "Referência: agendamentos(ID), Único"
-        REAL PesoBruto "NOT NULL"
-        REAL PesoTara
-        REAL PesoLiquido
-        REAL PesoNotaFiscal "NOT NULL"
-        REAL DiferencaPercentual
-        TEXT DataHoraEntrada "NOT NULL"
-        TEXT DataHoraSaida
-    }
-
-    fornecedores ||--o{ motoristas : "possui"
-    motoristas ||--o{ veiculos : "possui"
-    fornecedores ||--o{ agendamentos : "agenda"
-    fornecedores ||--o{ analises : "avalia"
-    agendamentos ||--o| pesagens : "possui"
-```
-
-### Regras de Integridade e Validações
-* **Isolamento de CNPJ:** O CNPJ de fornecedores deve ser único no sistema. O motor de busca realiza limpeza automática de pontuações no banco de dados.
-* **Placas de Veículos:** Convertidas automaticamente para maiúsculas (`AAA1A11`). O sistema impede o cadastro da mesma placa para motoristas diferentes.
-* **Nota Fiscal Exclusiva:** Cada agendamento exige uma Nota Fiscal única para barrar agendamentos duplicados.
-* **Isolamento Multitenancy de Fornecedores:** Se um fornecedor acessa o sistema informando seu CNPJ, ele só enxerga os motoristas, veículos, agendamentos e status da sua própria empresa. Se o CNPJ não existe, o sistema impede a visualização de qualquer painel logístico e exige o autocadastro.
-* **Vínculo Unívoco de Pesagem:** Cada pesagem possui um relacionamento `1-para-1` com seu agendamento correspondente através do campo `AgendamentoID` com restrição `UNIQUE`.
-
----
-
-## 📂 Estrutura de Arquivos
-
-A aplicação utiliza a estrutura nativa de páginas multi-page do Streamlit, combinada a módulos utilitários em `/utils`:
+## 🏗️ Arquitetura Monorepo
 
 ```
 Sistema_Qualidade/
+├── backend/                     # API REST em FastAPI + SQLAlchemy 2.0 + PostgreSQL
+│   ├── app/
+│   │   ├── core/                # config (.env), database (PostgreSQL), security (JWT + PBKDF2)
+│   │   ├── models/              # 10 modelos relacionais SQLAlchemy (com índices e FKs)
+│   │   ├── services/            # Motor regulatório MAPA/ANVISA, Webhooks HTTP POST reais, Seeder 90 dias
+│   │   ├── routers/             # 9 módulos REST sob /api/v1 (Swagger automático em /docs)
+│   │   └── main.py              # App FastAPI + CORS + inicialização automática do banco
+│   ├── .env.example             # Modelo de configuração (PostgreSQL local ou Supabase/Neon)
+│   ├── setup_postgres.sh        # Script rápido para criar usuário e banco no PostgreSQL local
+│   └── requirements.txt
 │
-├── 0_🏠_Início.py               # Roteador centralizado, RBAC, painel BI Analytics (PT-BR) e Métricas Globais
+├── frontend/                    # Aplicação SaaS em Next.js 15 (TypeScript) + Tailwind CSS
+│   └── src/
+│       ├── app/                 # Rotas: /, /login, /autocadastro, /fornecedores, /frota,
+│       │                        #        /agendamentos, /janelas, /analises, /pesagem,
+│       │                        #        /quarentena, /integracoes
+│       ├── components/          # AppShell (Sidebar RBAC responsiva), StatusBadge
+│       ├── contexts/            # AuthContext (JWT Equipe Interna + Portal Fornecedor)
+│       └── lib/                 # Cliente tipado da API e formatadores PT-BR
 │
-├── pages/                      # Páginas secundárias e módulos operacionais
-│   ├── 1_Cadastro de Fornecedores.py  # Autocadastro de empresas e isolamento operacional de novos parceiros
-│   ├── 2_Motoristas e Veículos.py     # Gestão e cadastro de frotas e motoristas com validação de CPF único
-│   ├── 3_Agendamento.py               # Reserva de janelas logísticas com cálculo de capacidade máxima diária
-│   ├── 4_Visualização de Janelas.py   # Painel diário com cards dinâmicos coloridos e painel semanal
-│   ├── 5_Análise de Recebimento.py    # Testes químicos, motor de decisão e laudo exportável em HTML
-│   ├── 6_Controle de Pesagem.py       # Pesagem de entrada e saída (balança rodoviária) e conciliação de quebras
-│   ├── 7_Gestão de Quarentena.py      # Liberação sob desvio comercial ou recusa justificada de lotes
-│   └── 8_Hub de Integrações.py        # Processamento de XML NF-e, importação CSV ERP e Webhooks
-│
-├── utils/                      # Módulos utilitários internos
-│   ├── auth.py                 # Autenticação interna com PBKDF2-HMAC-SHA256 e gestão de usuários
-│   ├── db.py                   # Inicialização de tabelas, conexões, índices e funções DML/Query
-│   ├── seeder.py               # Gerador de massa de testes de 90 dias com distribuição realista
-│   ├── theme.py                # Configurações globais de layout, tema premium e badges DRY
-│   └── webhooks.py             # Disparo HTTP POST real de Webhooks e registro de logs
-│
-├── fornecedores.db             # Banco de dados SQLite local (gerado na primeira inicialização)
-├── requirements.txt            # Dependências básicas do projeto
-└── README.md                   # Documentação do projeto (este arquivo)
+├── legacy_streamlit/            # Versão protótipo original em Streamlit + SQLite (arquivada)
+├── docker-compose.yml           # PostgreSQL 16 pronto para subir via Docker (opcional)
+└── README.md
 ```
 
 ---
 
-## 🛠️ Detalhamento dos Módulos
+## 🧩 Módulos Implementados
 
-### 🏠 0. Início e Roteador Central (RBAC + Autenticação Real)
-* **Autenticação Segura (PBKDF2-SHA256):** A equipe interna acessa mediante usuário e senha criptografados no banco de dados (com contas padrão de demonstração: `admin`/`admin123`, `portaria`/`portaria123`, `laboratorio`/`lab123` e painel de gestão de usuários/senhas exclusivo para o Administrador).
-* **Controle de Perfil (Role-Based Access Control):** Sidebar dinâmica que separa **Equipe Interna** e **Portal do Fornecedor**:
-  * **Administrador:** Acesso total a todos os módulos, histórico completo, gestão de usuários e reset/carga de dados simulados (Seeder).
-  * **Portaria:** Acesso restrito a motoristas/veículos, agendamentos, pesagens e fila de janelas.
-  * **Laboratório:** Acesso restrito a fila de janelas e análises físico-químicas de qualidade.
-  * **Fornecedor:** Área de login via CNPJ. Se autenticado, acessa seus motoristas/veículos, agendamentos e suas janelas de entrega. Caso contrário, tem acesso exclusivo e isolado à página de autocadastro.
-* **Painel Analytics (BI):** Aba integrada contendo análises estatísticas em PT-BR:
-  * Evolução de umidade média semanal por tipo de insumo (gráfico de linhas).
-  * Distribuição dos status regulatórios de lotes (gráfico de barras).
-  * Volume total programado semanalmente em Kg (gráfico de área).
-  * Resumo executivo de conformidade da planta (taxa de aprovação, lotes conformes, desvios comerciais e quarentenas).
-
-### 📦 1. Cadastro de Fornecedores
-* **Autocadastro Seguro:** Fornecedores novos preenchem dados básicos (CNPJ, Endereço, Nome) sem acesso a informações já cadastradas na base.
-* **Validação de CNPJ:** Garante a exclusividade do registro no banco SQLite em tempo real.
-
-### 🚗 2. Motoristas e Veículos
-* **Gestão de Frota:** Cadastro de motoristas com validação de CPF e telefone.
-* **Associação de Veículos:** Registro de múltiplos veículos (Bitrem, Carreta, Rodotrem, Vanderleia, LS) vinculados à carteira de motoristas autorizados pelo fornecedor selecionado.
-
-### 📅 3. Agendamento de Entregas
-* **Capacidade de Recebimento:** Exibe graficamente uma barra de progresso com a ocupação máxima diária de recebimento físico na planta (capacidade máxima parametrizada para evitar congestionamentos na portaria).
-* **Consistência de Dados:** Exige placa e motoristas cadastrados. Se o usuário for um Fornecedor logado, o CNPJ e o Nome da Empresa são preenchidos e bloqueados automaticamente para impedir desvios ou inserção de dados em nome de outras empresas.
-
-### 👁️ 4. Visualização de Janelas
-* **Fila Operacional de Doca:** Mostra cartões visuais interativos para as cargas do dia. Cada cartão é colorido e exibe badges específicos baseados em seu status real no banco (`Pendente`, `Em Pesagem`, `Quarentena`, `Concluído`, `Desvio Liberado`, `Recusado`).
-* **Visão Semanal:** Agrupamento e contagem de cargas para planejamento da portaria e do laboratório nos próximos 7 dias.
-
-### 🧪 5. Análise de Recebimento
-* **Parâmetros Parametrizados por Insumo:**
-  * **Milho em Grão / Soja:** Coleta de Umidade (%), Pureza (%) e Aflatoxina (ppb).
-  * **Milho Pipoca:** Adiciona a Capacidade de Expansão (ml/g).
-  * **Trigo:** Adiciona o Peso Hectolítico (PH - kg/hl).
-  * **Farinha de Trigo / Milho:** Coleta de Teor de Cinzas (%) e Teor de Ferro (mg/100g).
-* **Motor de Decisão Automático:** Classifica instantaneamente o status do lote:
-  * **Aprovado:** Dentro de todos os limites ótimos (ex: Umidade $\le 14\%$, Pureza $\ge 98\%$).
-  * **Aprovado com Restrição:** Valores aceitáveis sob margens técnicas (ex: Umidade entre $14.1\%$ e $15\%$).
-  * **Quarentena:** Valores fora do padrão operacional padrão, necessitando avaliação técnica superior (ex: Umidade entre $15.1\%$ e $15.5\%$).
-  * **Reprovado:** Carga contaminada ou severamente comprometida (ex: Aflatoxina $> 20\text{ ppb}$ ou Umidade $> 15.5\%$).
-* **Emissão de Certificado:** Exportação direta de um laudo técnico formatado em HTML para impressão ou envio por e-mail/WhatsApp, contendo a assinatura do analista responsável.
-
-### ⚖️ 6. Controle de Pesagem (Balança)
-* **Pesagem de Entrada:** Coleta o Peso Bruto na chegada física à balança e o peso declarado da Nota Fiscal.
-* **Pesagem de Saída (Tara):** Coleta a tara após descarga e realiza automaticamente a conciliação física:
-  $$\text{Peso Líquido} = \text{Peso Bruto} - \text{Peso Tara}$$
-  $$\text{Diferença de Quebra} = \frac{\text{Peso Líquido} - \text{Peso Nota Fiscal}}{\text{Peso Nota Fiscal}} \times 100$$
-* **Feedback de Quebra:** Apresenta avisos visuais ao operador de balança caso a diferença física de quebra ultrapasse a margem tolerada ($\pm 0,5\%$).
-
-### 🛡️ 7. Gestão de Quarentena
-* **Decisão do Comitê de Qualidade:** Administradores avaliam as medições completas do laboratório das cargas retidas.
-* **Ações de Liberação:**
-  * **Liberar sob Desvio Comercial:** Permite aprovar a descarga aplicando um desconto comercial customizado sobre a quantidade de grãos (ex: 2.0% de desconto devido ao excesso de umidade). Exige preenchimento de justificativa técnica e identificação do gestor.
-  * **Reprovar Lote Definitivamente:** Rejeição final do lote com notificação para que a portaria expulse o caminhão do pátio.
-
-### 🔌 8. Hub de Integrações e Ecossistema
-* **Leitor Inteligente de XML de NF-e:** Analisa o arquivo XML das Notas Fiscais eletrônicas de grãos brasileiras. Realiza automaticamente:
-  1. O autocadastro do fornecedor (caso não exista CNPJ na base).
-  2. O agendamento imediato da carga para a data de hoje.
-  3. Preenchimento automático do insumo cadastrado e do volume declarado na NF.
-* **Importador CSV de Pedidos (Persistente):** Carrega planilhas de pedidos de compras liberados no ERP da indústria (SAP, Totvs, Bling), persiste os registros na tabela `pedidos_compra` e cruza automaticamente os volumes autorizados com os agendamentos da portaria (também exibido em tempo real na tela de Agendamento).
-* **Console de Webhooks (Disparo Real + Logs):** Cadastro e ativação de endpoints HTTP/HTTPS reais (`webhooks_config`), disparo automático via HTTP POST ao concluir análises ou decisões de quarentena, teste de disparo real e auditoria completa de entregas na tabela `webhooks_logs`.
-* **Especificações de API REST:** Modelos de requisição via cURL (com Bearer Token) e resposta em formato JSON para automação com Power BI e equipes de TI.
+1. **Autenticação JWT + RBAC Real (`/login`, `/autocadastro`)**:
+   * **Equipe Interna:** Login com usuário e senha criptografados (`PBKDF2-HMAC-SHA256`) + painel de gestão de usuários para o Administrador.
+   * **Portal do Fornecedor:** Login por CNPJ com isolamento total de dados e fluxo de autocadastro sem exposição de outros parceiros.
+   * **Credenciais padrão de demonstração:**
+     * **Administrador:** `admin` / `admin123`
+     * **Portaria:** `portaria` / `portaria123`
+     * **Laboratório:** `laboratorio` / `lab123`
+2. **Dashboard Executivo & BI Analytics (`/`)**: KPIs em tempo real, umidade média semanal, distribuição de status, volume semanal em Kg, resumo de auditoria e botão de Seeder (90 dias de histórico).
+3. **Fornecedores (`/fornecedores`)**: Cadastro com validação de CNPJ único e busca em tempo real.
+4. **Motoristas e Veículos (`/frota`)**: Gestão hierárquica de frotas com validação de CPF e placa única.
+5. **Agendamento Inteligente (`/agendamentos`)**: Preview do ticket em tempo real, barra de ocupação diária da doca (limite de 5 vagas) e cruzamento automático com Pedidos de Compra ERP.
+6. **Painel de Janelas (`/janelas`)**: Fila diária em cards com badges de status e calendário dos próximos 7 dias.
+7. **Análise de Recebimento (`/analises`)**: Motor regulatório MAPA/ANVISA em tempo real por insumo (Milho, Pipoca, Soja, Trigo, Farinhas) e download de **Certificado de Qualidade em HTML**.
+8. **Controle de Pesagem (`/pesagem`)**: Entrada (Bruto), Saída (Tara), cálculo de peso líquido e alerta de quebra (±0,5% vs. NF).
+9. **Gestão de Quarentena (`/quarentena`)**: Liberação sob desvio comercial com desconto parametrizado ou reprovação definitiva com auditoria.
+10. **Hub de Integrações (`/integracoes`)**: Upload de XML NF-e, importação/conciliação de Pedidos ERP (CSV), cadastro e disparo real de Webhooks HTTP POST com tabela de logs e **API REST real documentada em `/docs` (Swagger UI)**.
 
 ---
 
-## ⚡ Popular o Banco com Dados de Teste
+## 🚀 Como Executar Localmente
 
-Para agilizar o teste da aplicação, a plataforma vem equipada com um gerador automático de dados históricos (`utils/seeder.py`). Ele preenche a base SQLite com:
-* Fornecedores e frotas completas de teste.
-* **90 dias de operações realistas**, incluindo agendamentos passados, presentes e futuros.
-* Dados estatísticos correspondentes para preencher o painel BI Analytics instantaneamente com gráficos realistas (quebras de pesagem, análises químicas conformes, quarentenas e desvios comerciais).
+### 1. Configurar o PostgreSQL
+**Opção A — PostgreSQL já instalado no Linux:**
+```bash
+./backend/setup_postgres.sh
+```
+**Opção B — Docker:**
+```bash
+docker compose up -d
+```
+**Opção C — Nuvem (Supabase / Neon):**
+Edite `backend/.env` e informe sua `DATABASE_URL` no formato:
+```env
+DATABASE_URL=postgresql+psycopg://USUARIO:SENHA@HOST:5432/BANCO
+```
 
-### Como executar a carga de dados:
-1. **Via Interface Gráfica:**
-   * Acesse como **Administrador** na barra lateral.
-   * Na aba "Visão Geral & Atalhos", abra o expansor "🧪 Ambiente de Desenvolvimento / Testes (Admin)".
-   * Clique em **"⚡ Popular Banco de Dados"**.
-2. **Via Script de Console:**
-   * Caso prefira realizar a carga antes de rodar o servidor Streamlit, execute no terminal:
-     ```bash
-     python inserir_dados.py
-     ```
+### 2. Iniciar o Backend (FastAPI)
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+* API disponível em: `http://localhost:8000`
+* Documentação interativa (Swagger): `http://localhost:8000/docs`
 
----
-
-## 🚀 Como Executar o Projeto Localmente
-
-### Pré-requisitos
-* Python 3.8 ou superior instalado na máquina.
-* Gerenciador de pacotes `pip` atualizado.
-
-### Configuração do Ambiente e Execução
-
-1. **Clone o repositório:**
-   ```bash
-   git clone https://github.com/Laianne27/Sistema_Qualidade.git
-   cd Sistema_Qualidade
-   ```
-
-2. **Crie e ative seu ambiente virtual (venv):**
-   ```bash
-   # Linux/macOS
-   python3 -m venv .venv
-   source .venv/bin/activate
-
-   # Windows
-   python -m venv .venv
-   .venv\Scripts\activate
-   ```
-
-3. **Instale as dependências requeridas:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Inicie o servidor Streamlit:**
-   ```bash
-   streamlit run 0_🏠_Início.py
-   ```
-
-5. A aplicação abrirá automaticamente no navegador em: `http://localhost:8501`.
-   * *Nota: O banco de dados `fornecedores.db` é criado e estruturado automaticamente na primeira inicialização.*
+### 3. Iniciar o Frontend (Next.js + Tailwind CSS)
+Em outro terminal:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+* Interface disponível em: `http://localhost:3000`

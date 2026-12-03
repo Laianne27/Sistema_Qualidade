@@ -1,19 +1,28 @@
-# Ignorar o ambiente virtual do Python
+# Ambientes virtuais Python
 .venv/
+backend/.venv/
 
-# Ignorar caches do Python
+# Caches Python
 __pycache__/
 *.pyc
+*.pyo
 
-# Ignorar bancos de dados locais (MUITO IMPORTANTE)
-# Seu arquivo de banco de dados não deve ser enviado para um repositório público
-# se contiver dados sensíveis ou de teste.
+# Bancos de dados locais
 *.db
 *.sqlite3
 
-# Ignorar arquivos de configuração do Streamlit que podem conter segredos
+# Variáveis de ambiente e segredos
+.env
+backend/.env
+frontend/.env.local
 .streamlit/secrets.toml
 
-# Ignorar arquivos de sistema operacional (macOS, Windows, Linux)
+# Frontend Next.js / Node
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+
+# Arquivos de sistema operacional
 .DS_Store
 Thumbs.db
