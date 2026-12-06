@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
 from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine
@@ -22,6 +23,17 @@ from app.services.seeder import garantir_usuarios_padrao, popular_banco
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(bind=engine)
+    # Migração leve compatível com PostgreSQL/SQLite para coluna JSON de parâmetros estendidos
+    try:
+        with engine.begin() as conn:
+            if settings.DATABASE_URL.startswith("sqlite"):
+                cols = [r[1] for r in conn.execute(text("PRAGMA table_info(analises)")).fetchall()]
+                if "parametros_extras" not in cols:
+                    conn.execute(text("ALTER TABLE analises ADD COLUMN parametros_extras TEXT"))
+            else:
+                conn.execute(text("ALTER TABLE analises ADD COLUMN IF NOT EXISTS parametros_extras TEXT"))
+    except Exception:
+        pass
     db = SessionLocal()
     try:
         garantir_usuarios_padrao(db)

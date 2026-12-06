@@ -111,6 +111,7 @@ class Analise(Base):
     desvio_autorizador = Column(String(120), nullable=True)
     desvio_justificativa = Column(Text, nullable=True)
     desvio_data_hora = Column(String(25), nullable=True)
+    parametros_extras = Column(Text, nullable=True)
 
     fornecedor = relationship("Fornecedor", back_populates="analises")
 
