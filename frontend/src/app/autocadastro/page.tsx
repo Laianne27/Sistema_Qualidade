@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Building2, CheckCircle2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { AuthUser, useAuth } from "@/contexts/AuthContext";
+import { ThemeToggle } from "@/contexts/ThemeContext";
 
 export default function AutocadastroPage() {
   const { setSession } = useAuth();
@@ -43,20 +44,24 @@ export default function AutocadastroPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-slate-50 p-4 dark:bg-slate-950">
+      <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
+        <ThemeToggle />
+      </div>
+
       <div className="w-full max-w-lg space-y-5">
-        <Link href="/login" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-brand-700">
+        <Link href="/login" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-400">
           <ArrowLeft className="h-4 w-4" /> Voltar para o Login
         </Link>
 
-        <div className="card p-6 sm:p-8">
+        <div className="card p-6 sm:p-8 shadow-xl shadow-slate-200/60 dark:shadow-none">
           <div className="mb-6 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-600/20 dark:text-brand-400">
               <Building2 className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-900">Autocadastro de Fornecedor</h1>
-              <p className="text-xs text-slate-500">Ambiente isolado e seguro — seus dados são privados.</p>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Autocadastro de Fornecedor</h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Ambiente isolado e seguro — seus dados são privados.</p>
             </div>
           </div>
 
@@ -112,7 +117,7 @@ export default function AutocadastroPage() {
             </div>
 
             {erro && (
-              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
+              <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-300">
                 {erro}
               </div>
             )}
