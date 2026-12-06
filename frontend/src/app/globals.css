@@ -4,10 +4,14 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 antialiased transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100;
+    @apply bg-[#f4f6f8] text-slate-900 antialiased transition-colors duration-200 dark:bg-[#090f1c] dark:text-slate-100;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
-  /* Coesão global de tabelas e divisores no modo escuro */
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
   .dark table thead {
     @apply bg-slate-800/80 text-slate-300;
   }
@@ -17,21 +21,21 @@
   }
 
   table tbody tr {
-    @apply transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/50;
+    @apply transition-colors hover:bg-emerald-50/40 dark:hover:bg-slate-800/50;
   }
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-none;
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-all duration-200 dark:border-slate-800/90 dark:bg-slate-900/90 dark:shadow-none;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-700 to-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:from-brand-600 hover:to-brand-500 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 dark:from-brand-600 dark:to-brand-500 dark:hover:from-brand-500 dark:hover:to-brand-400;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-700 to-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-700/20 transition-all hover:from-brand-600 hover:to-brand-500 hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:from-brand-600 dark:to-brand-500 dark:hover:from-brand-500 dark:hover:to-brand-400;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-[0.99] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition-all hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700;
   }
 
   .input-field {
@@ -43,7 +47,7 @@
   }
 }
 
-/* Garante legibilidade automática de classes utilitárias de texto/fundo existentes no modo escuro */
+/* Garante legibilidade consistente em todas as páginas no modo escuro */
 .dark .text-slate-900 {
   color: #f1f5f9 !important;
 }
@@ -53,9 +57,7 @@
 .dark .text-slate-700 {
   color: #cbd5e1 !important;
 }
-.dark .text-slate-600 {
-  color: #94a3b8 !important;
-}
+.dark .text-slate-600,
 .dark .text-slate-500 {
   color: #94a3b8 !important;
 }
@@ -73,14 +75,14 @@
   border-color: #1e293b !important;
 }
 .dark .bg-brand-50 {
-  background-color: rgba(37, 99, 235, 0.16) !important;
+  background-color: rgba(16, 185, 129, 0.14) !important;
 }
 .dark .text-brand-700,
 .dark .text-brand-800 {
-  color: #93c5fd !important;
+  color: #6ee7b7 !important;
 }
 .dark .border-brand-200 {
-  border-color: rgba(59, 130, 246, 0.35) !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
 }
 .dark .bg-emerald-50 {
   background-color: rgba(16, 185, 129, 0.14) !important;
