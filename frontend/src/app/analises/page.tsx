@@ -6,7 +6,27 @@ import { API_URL, apiFetch, getToken } from "@/lib/api";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useAuth } from "@/contexts/AuthContext";
 
-const INSUMOS = ["Milho em Grão", "Milho Pipoca", "Soja", "Trigo", "Farinha de Trigo", "Farinha de Milho"];
+const INSUMOS = [
+  "Milho em Grão",
+  "Milho de Pipoca",
+  "Amido de Milho",
+  "Farinha de Milho (Fubá)",
+  "Canjiquinha / Grits de Milho",
+  "Sal Refinado Iodado",
+  "Especiarias e Condimentos",
+  "Aroma de Queijo / Tempero Pronto",
+];
+
+const DEFAULTS_POR_INSUMO: Record<string, { umidade: number; pureza: number; aflatoxina: number; teor_cinzas: number; teor_ferro: number; capacidade_expansao: number }> = {
+  "Milho em Grão": { umidade: 12.5, pureza: 99.0, aflatoxina: 5.0, teor_cinzas: 0.2, teor_ferro: 5.5, capacidade_expansao: 38.0 },
+  "Milho de Pipoca": { umidade: 14.0, pureza: 99.0, aflatoxina: 4.0, teor_cinzas: 0.2, teor_ferro: 5.5, capacidade_expansao: 38.0 },
+  "Amido de Milho": { umidade: 12.0, pureza: 99.4, aflatoxina: 2.0, teor_cinzas: 0.18, teor_ferro: 5.5, capacidade_expansao: 38.0 },
+  "Farinha de Milho (Fubá)": { umidade: 12.5, pureza: 99.0, aflatoxina: 5.0, teor_cinzas: 0.5, teor_ferro: 5.5, capacidade_expansao: 38.0 },
+  "Canjiquinha / Grits de Milho": { umidade: 12.5, pureza: 99.2, aflatoxina: 4.0, teor_cinzas: 0.3, teor_ferro: 5.5, capacidade_expansao: 38.0 },
+  "Sal Refinado Iodado": { umidade: 0.3, pureza: 99.4, aflatoxina: 0.0, teor_cinzas: 0.1, teor_ferro: 0.0, capacidade_expansao: 0.0 },
+  "Especiarias e Condimentos": { umidade: 10.5, pureza: 99.0, aflatoxina: 6.0, teor_cinzas: 5.5, teor_ferro: 0.0, capacidade_expansao: 0.0 },
+  "Aroma de Queijo / Tempero Pronto": { umidade: 5.0, pureza: 99.2, aflatoxina: 0.0, teor_cinzas: 11.5, teor_ferro: 0.0, capacidade_expansao: 0.0 },
+};
 
 interface Fornecedor { id: number; nome_empresa: string; }
 interface DetalheParam { parametro: string; status: string; valor: number; unidade: string; limite: string; descricao: string; }
@@ -138,7 +158,15 @@ export default function AnalisesPage() {
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <label className="label-field">Insumo *</label>
-              <select className="input-field" value={form.insumo} onChange={(e) => setForm({ ...form, insumo: e.target.value })}>
+              <select
+                className="input-field"
+                value={form.insumo}
+                onChange={(e) => {
+                  const ins = e.target.value;
+                  const defs = DEFAULTS_POR_INSUMO[ins] || DEFAULTS_POR_INSUMO["Milho em Grão"];
+                  setForm({ ...form, insumo: ins, ...defs });
+                }}
+              >
                 {INSUMOS.map((i) => <option key={i} value={i}>{i}</option>)}
               </select>
             </div>
@@ -157,37 +185,31 @@ export default function AnalisesPage() {
               <label className="label-field">Umidade (%) *</label>
               <input type="number" step="0.1" className="input-field" value={form.umidade} onChange={(e) => setForm({ ...form, umidade: Number(e.target.value) })} />
             </div>
-            {(form.insumo === "Milho em Grão" || form.insumo === "Soja") && (
+            {["Milho em Grão", "Amido de Milho", "Canjiquinha / Grits de Milho", "Sal Refinado Iodado", "Aroma de Queijo / Tempero Pronto"].includes(form.insumo) && (
               <div>
-                <label className="label-field">Pureza (%)</label>
+                <label className="label-field">{form.insumo === "Sal Refinado Iodado" ? "Pureza NaCl (%)" : "Pureza (%)"}</label>
                 <input type="number" step="0.1" className="input-field" value={form.pureza} onChange={(e) => setForm({ ...form, pureza: Number(e.target.value) })} />
               </div>
             )}
-            {(form.insumo === "Milho em Grão" || form.insumo === "Milho Pipoca") && (
+            {["Milho em Grão", "Milho de Pipoca", "Farinha de Milho (Fubá)", "Canjiquinha / Grits de Milho", "Especiarias e Condimentos"].includes(form.insumo) && (
               <div>
                 <label className="label-field">Aflatoxina (ppb)</label>
                 <input type="number" step="0.1" className="input-field" value={form.aflatoxina} onChange={(e) => setForm({ ...form, aflatoxina: Number(e.target.value) })} />
               </div>
             )}
-            {form.insumo === "Milho Pipoca" && (
+            {form.insumo === "Milho de Pipoca" && (
               <div>
-                <label className="label-field">Expansão (ml/g)</label>
+                <label className="label-field">Capacidade de Expansão (ml/g)</label>
                 <input type="number" step="0.1" className="input-field" value={form.capacidade_expansao} onChange={(e) => setForm({ ...form, capacidade_expansao: Number(e.target.value) })} />
               </div>
             )}
-            {form.insumo === "Trigo" && (
+            {["Amido de Milho", "Sal Refinado Iodado", "Especiarias e Condimentos", "Aroma de Queijo / Tempero Pronto"].includes(form.insumo) && (
               <div>
-                <label className="label-field">Peso Hectolítrico (PH)</label>
-                <input type="number" step="0.1" className="input-field" value={form.peso_hectolitrico} onChange={(e) => setForm({ ...form, peso_hectolitrico: Number(e.target.value) })} />
-              </div>
-            )}
-            {form.insumo === "Farinha de Trigo" && (
-              <div>
-                <label className="label-field">Teor de Cinzas (%)</label>
+                <label className="label-field">{form.insumo === "Sal Refinado Iodado" ? "Insolúveis / Cinzas (%)" : "Teor de Cinzas (%)"}</label>
                 <input type="number" step="0.01" className="input-field" value={form.teor_cinzas} onChange={(e) => setForm({ ...form, teor_cinzas: Number(e.target.value) })} />
               </div>
             )}
-            {(form.insumo === "Farinha de Trigo" || form.insumo === "Farinha de Milho") && (
+            {form.insumo === "Farinha de Milho (Fubá)" && (
               <div>
                 <label className="label-field">Teor de Ferro (mg/100g)</label>
                 <input type="number" step="0.1" className="input-field" value={form.teor_ferro} onChange={(e) => setForm({ ...form, teor_ferro: Number(e.target.value) })} />

@@ -3,11 +3,13 @@ from typing import Any
 
 LISTA_INSUMOS = [
     "Milho em Grão",
-    "Milho Pipoca",
-    "Soja",
-    "Trigo",
-    "Farinha de Trigo",
-    "Farinha de Milho",
+    "Milho de Pipoca",
+    "Amido de Milho",
+    "Farinha de Milho (Fubá)",
+    "Canjiquinha / Grits de Milho",
+    "Sal Refinado Iodado",
+    "Especiarias e Condimentos",
+    "Aroma de Queijo / Tempero Pronto",
 ]
 
 
@@ -22,41 +24,72 @@ def avaliar_analise(
     teor_ferro: float | None = None,
 ) -> dict[str, Any]:
     """
-    Motor de Decisão Regulatório MAPA/ANVISA.
+    Motor de Decisão Regulatório MAPA/ANVISA focado em derivados de milho, sal e especiarias.
     Retorna status_final ('Aprovado', 'Aprovado com Restrição', 'Quarentena') e detalhes por parâmetro.
     """
     detalhes: list[dict[str, Any]] = []
 
-    # 1. Umidade
-    if insumo in ["Milho em Grão", "Soja", "Farinha de Milho"]:
+    # 1. Umidade específica por insumo
+    if insumo in ("Milho em Grão", "Farinha de Milho (Fubá)"):
         if umidade <= 14.0:
-            st_u, desc_u = "Aprovado", "Dentro do limite (<= 14,0%)"
+            st_u, desc_u = "Aprovado", "Dentro do limite (<= 14,0% — IN 60/2011 MAPA)"
         elif umidade <= 15.0:
             st_u, desc_u = "Aprovado com Restrição", "Tolerado com desconto (14,1% - 15,0%)"
         else:
-            st_u, desc_u = "Reprovado", "Excedeu limite (> 15,0%)"
-        detalhes.append({"parametro": "Umidade", "status": st_u, "valor": umidade, "unidade": "%", "limite": "14,0%", "descricao": desc_u})
-    elif insumo == "Milho Pipoca":
+            st_u, desc_u = "Reprovado", "Excedeu limite máximo (> 15,0%)"
+        detalhes.append({"parametro": "Umidade", "status": st_u, "valor": umidade, "unidade": "%", "limite": "<= 14,0%", "descricao": desc_u})
+
+    elif insumo == "Milho de Pipoca":
         if 13.5 <= umidade <= 14.5:
-            st_u, desc_u = "Aprovado", "Faixa ideal (13,5% - 14,5%)"
+            st_u, desc_u = "Aprovado", "Faixa ideal de estouro (13,5% - 14,5% — IN 61/2011 MAPA)"
         else:
             st_u, desc_u = "Reprovado", "Fora da faixa ideal (gera piruá)"
         detalhes.append({"parametro": "Umidade", "status": st_u, "valor": umidade, "unidade": "%", "limite": "13,5% - 14,5%", "descricao": desc_u})
-    elif insumo == "Trigo":
-        if umidade <= 13.0:
-            st_u, desc_u = "Aprovado", "Dentro do limite (<= 13,0%)"
-        elif umidade <= 14.0:
-            st_u, desc_u = "Aprovado com Restrição", "Tolerado (13,1% - 14,0%)"
+
+    elif insumo == "Amido de Milho":
+        st_u = "Aprovado" if umidade <= 14.0 else "Reprovado"
+        desc_u = "Dentro da RDC 711/2022 ANVISA (<= 14,0%)" if st_u == "Aprovado" else "Umidade excessiva no amido (> 14,0%)"
+        detalhes.append({"parametro": "Umidade", "status": st_u, "valor": umidade, "unidade": "%", "limite": "<= 14,0%", "descricao": desc_u})
+
+    elif insumo == "Canjiquinha / Grits de Milho":
+        if umidade <= 13.5:
+            st_u, desc_u = "Aprovado", "Ideal para extrusão/processamento (<= 13,5%)"
+        elif umidade <= 14.5:
+            st_u, desc_u = "Aprovado com Restrição", "Tolerado com ajuste de processo (13,6% - 14,5%)"
         else:
-            st_u, desc_u = "Reprovado", "Excedeu limite (> 14,0%)"
-        detalhes.append({"parametro": "Umidade", "status": st_u, "valor": umidade, "unidade": "%", "limite": "13,0%", "descricao": desc_u})
-    elif insumo == "Farinha de Trigo":
-        st_u = "Aprovado" if umidade <= 15.0 else "Reprovado"
-        desc_u = "Dentro da IN 8/2005 (<= 15,0%)" if st_u == "Aprovado" else "Farinha úmida (> 15,0%)"
-        detalhes.append({"parametro": "Umidade", "status": st_u, "valor": umidade, "unidade": "%", "limite": "15,0%", "descricao": desc_u})
+            st_u, desc_u = "Reprovado", "Umidade acima do limite (> 14,5%)"
+        detalhes.append({"parametro": "Umidade", "status": st_u, "valor": umidade, "unidade": "%", "limite": "<= 13,5%", "descricao": desc_u})
+
+    elif insumo == "Sal Refinado Iodado":
+        if umidade <= 0.5:
+            st_u, desc_u = "Aprovado", "Sal seco dentro da RDC 604/2022 ANVISA (<= 0,5%)"
+        elif umidade <= 1.0:
+            st_u, desc_u = "Aprovado com Restrição", "Umidade limítrofe — risco de empedramento (0,6% - 1,0%)"
+        else:
+            st_u, desc_u = "Reprovado", "Sal úmido fora de especificação (> 1,0%)"
+        detalhes.append({"parametro": "Umidade", "status": st_u, "valor": umidade, "unidade": "%", "limite": "<= 0,5%", "descricao": desc_u})
+
+    elif insumo == "Especiarias e Condimentos":
+        if umidade <= 12.0:
+            st_u, desc_u = "Aprovado", "Dentro da RDC 716/2022 ANVISA (<= 12,0%)"
+        elif umidade <= 13.0:
+            st_u, desc_u = "Aprovado com Restrição", "Tolerado sob monitoramento microbiológico (12,1% - 13,0%)"
+        else:
+            st_u, desc_u = "Reprovado", "Risco de fungos/micotoxinas (> 13,0%)"
+        detalhes.append({"parametro": "Umidade", "status": st_u, "valor": umidade, "unidade": "%", "limite": "<= 12,0%", "descricao": desc_u})
+
+    elif insumo == "Aroma de Queijo / Tempero Pronto":
+        if umidade <= 6.0:
+            st_u, desc_u = "Aprovado", "Pó estável sem aglomeração (<= 6,0%)"
+        elif umidade <= 7.5:
+            st_u, desc_u = "Aprovado com Restrição", "Tolerado com restrição de shelf-life (6,1% - 7,5%)"
+        else:
+            st_u, desc_u = "Reprovado", "Umidade excessiva em tempero em pó (> 7,5%)"
+        detalhes.append({"parametro": "Umidade", "status": st_u, "valor": umidade, "unidade": "%", "limite": "<= 6,0%", "descricao": desc_u})
+
     else:
         st_u = "Aprovado" if umidade <= 14.0 else ("Aprovado com Restrição" if umidade <= 15.0 else "Reprovado")
-        detalhes.append({"parametro": "Umidade", "status": st_u, "valor": umidade, "unidade": "%", "limite": "14,0%", "descricao": "Limite padrão"})
+        detalhes.append({"parametro": "Umidade", "status": st_u, "valor": umidade, "unidade": "%", "limite": "<= 14,0%", "descricao": "Limite padrão"})
 
     # 2. Parâmetros específicos por insumo
     if insumo == "Milho em Grão":
@@ -66,32 +99,62 @@ def avaliar_analise(
         st_a = "Aprovado" if a <= 20.0 else "Reprovado"
         detalhes.append({"parametro": "Pureza", "status": st_p, "valor": p, "unidade": "%", "limite": ">= 98,0%", "descricao": "IN 60/2011 MAPA"})
         detalhes.append({"parametro": "Aflatoxina", "status": st_a, "valor": a, "unidade": "ppb", "limite": "<= 20,0 ppb", "descricao": "RDC 722/2022 ANVISA"})
-    elif insumo == "Milho Pipoca":
+
+    elif insumo == "Milho de Pipoca":
         exp = capacidade_expansao if capacidade_expansao is not None else 38.0
         a = aflatoxina if aflatoxina is not None else 5.0
         st_e = "Aprovado" if exp >= 35.0 else ("Aprovado com Restrição" if exp >= 30.0 else "Reprovado")
         st_a = "Aprovado" if a <= 20.0 else "Reprovado"
-        detalhes.append({"parametro": "Capacidade de Expansão", "status": st_e, "valor": exp, "unidade": "ml/g", "limite": ">= 30,0 ml/g", "descricao": "IN 61/2011 MAPA"})
+        detalhes.append({"parametro": "Capacidade de Expansão", "status": st_e, "valor": exp, "unidade": "ml/g", "limite": ">= 35,0 ml/g", "descricao": "IN 61/2011 MAPA"})
         detalhes.append({"parametro": "Aflatoxina", "status": st_a, "valor": a, "unidade": "ppb", "limite": "<= 20,0 ppb", "descricao": "RDC 722/2022 ANVISA"})
-    elif insumo == "Soja":
-        p = pureza if pureza is not None else 99.5
+
+    elif insumo == "Amido de Milho":
+        p = pureza if pureza is not None else 99.4
+        c = teor_cinzas if teor_cinzas is not None else 0.18
+        st_p = "Aprovado" if p >= 99.0 else ("Aprovado com Restrição" if p >= 98.5 else "Reprovado")
+        st_c = "Aprovado" if c <= 0.30 else ("Aprovado com Restrição" if c <= 0.50 else "Reprovado")
+        detalhes.append({"parametro": "Pureza", "status": st_p, "valor": p, "unidade": "%", "limite": ">= 99,0%", "descricao": "Padrão industrial de amido"})
+        detalhes.append({"parametro": "Teor de Cinzas", "status": st_c, "valor": c, "unidade": "%", "limite": "<= 0,30%", "descricao": "RDC 711/2022 ANVISA"})
+
+    elif insumo == "Farinha de Milho (Fubá)":
+        f = teor_ferro if teor_ferro is not None else 5.5
+        a = aflatoxina if aflatoxina is not None else 5.0
+        st_f = "Aprovado" if 4.0 <= f <= 9.0 else "Reprovado"
+        st_a = "Aprovado" if a <= 20.0 else "Reprovado"
+        detalhes.append({"parametro": "Teor de Ferro", "status": st_f, "valor": f, "unidade": "mg/100g", "limite": "4,0 - 9,0 mg/100g", "descricao": "RDC 150/2017 ANVISA"})
+        detalhes.append({"parametro": "Aflatoxina", "status": st_a, "valor": a, "unidade": "ppb", "limite": "<= 20,0 ppb", "descricao": "RDC 722/2022 ANVISA"})
+
+    elif insumo == "Canjiquinha / Grits de Milho":
+        p = pureza if pureza is not None else 99.2
+        a = aflatoxina if aflatoxina is not None else 4.0
         st_p = "Aprovado" if p >= 99.0 else ("Aprovado com Restrição" if p >= 98.0 else "Reprovado")
-        detalhes.append({"parametro": "Pureza", "status": st_p, "valor": p, "unidade": "%", "limite": ">= 99,0%", "descricao": "IN 11/2007 MAPA"})
-    elif insumo == "Trigo":
-        ph = peso_hectolitrico if peso_hectolitrico is not None else 79.0
-        st_ph = "Aprovado" if ph >= 78.0 else ("Aprovado com Restrição" if ph >= 75.0 else "Reprovado")
-        detalhes.append({"parametro": "Peso Hectolítrico (PH)", "status": st_ph, "valor": ph, "unidade": "kg/hl", "limite": ">= 75,0 PH", "descricao": "IN 38/2010 MAPA"})
-    elif insumo == "Farinha de Trigo":
-        c = teor_cinzas if teor_cinzas is not None else 0.65
-        f = teor_ferro if teor_ferro is not None else 5.5
-        st_c = "Aprovado" if c <= 0.8 else ("Aprovado com Restrição" if c <= 1.0 else "Reprovado")
-        st_f = "Aprovado" if 4.0 <= f <= 9.0 else "Reprovado"
-        detalhes.append({"parametro": "Teor de Cinzas", "status": st_c, "valor": c, "unidade": "%", "limite": "<= 0,80%", "descricao": "IN 8/2005 MAPA"})
-        detalhes.append({"parametro": "Teor de Ferro", "status": st_f, "valor": f, "unidade": "mg/100g", "limite": "4,0 - 9,0 mg/100g", "descricao": "RDC 150/2017 ANVISA"})
-    elif insumo == "Farinha de Milho":
-        f = teor_ferro if teor_ferro is not None else 5.5
-        st_f = "Aprovado" if 4.0 <= f <= 9.0 else "Reprovado"
-        detalhes.append({"parametro": "Teor de Ferro", "status": st_f, "valor": f, "unidade": "mg/100g", "limite": "4,0 - 9,0 mg/100g", "descricao": "RDC 150/2017 ANVISA"})
+        st_a = "Aprovado" if a <= 20.0 else "Reprovado"
+        detalhes.append({"parametro": "Pureza", "status": st_p, "valor": p, "unidade": "%", "limite": ">= 99,0%", "descricao": "Especificação extrusão"})
+        detalhes.append({"parametro": "Aflatoxina", "status": st_a, "valor": a, "unidade": "ppb", "limite": "<= 20,0 ppb", "descricao": "RDC 722/2022 ANVISA"})
+
+    elif insumo == "Sal Refinado Iodado":
+        p = pureza if pureza is not None else 99.4
+        c = teor_cinzas if teor_cinzas is not None else 0.10
+        st_p = "Aprovado" if p >= 99.0 else ("Aprovado com Restrição" if p >= 98.5 else "Reprovado")
+        st_c = "Aprovado" if c <= 0.20 else "Reprovado"
+        detalhes.append({"parametro": "Pureza (NaCl)", "status": st_p, "valor": p, "unidade": "%", "limite": ">= 99,0%", "descricao": "RDC 604/2022 ANVISA"})
+        detalhes.append({"parametro": "Insolúveis / Cinzas", "status": st_c, "valor": c, "unidade": "%", "limite": "<= 0,20%", "descricao": "Controle de impurezas"})
+
+    elif insumo == "Especiarias e Condimentos":
+        c = teor_cinzas if teor_cinzas is not None else 5.5
+        a = aflatoxina if aflatoxina is not None else 6.0
+        st_c = "Aprovado" if c <= 8.0 else ("Aprovado com Restrição" if c <= 10.0 else "Reprovado")
+        st_a = "Aprovado" if a <= 20.0 else "Reprovado"
+        detalhes.append({"parametro": "Teor de Cinzas", "status": st_c, "valor": c, "unidade": "%", "limite": "<= 8,0%", "descricao": "RDC 716/2022 ANVISA"})
+        detalhes.append({"parametro": "Aflatoxina", "status": st_a, "valor": a, "unidade": "ppb", "limite": "<= 20,0 ppb", "descricao": "RDC 722/2022 ANVISA"})
+
+    elif insumo == "Aroma de Queijo / Tempero Pronto":
+        p = pureza if pureza is not None else 99.2
+        c = teor_cinzas if teor_cinzas is not None else 11.5
+        st_p = "Aprovado" if p >= 99.0 else ("Aprovado com Restrição" if p >= 98.0 else "Reprovado")
+        st_c = "Aprovado" if c <= 15.0 else ("Aprovado com Restrição" if c <= 18.0 else "Reprovado")
+        detalhes.append({"parametro": "Pureza / Homogeneidade", "status": st_p, "valor": p, "unidade": "%", "limite": ">= 99,0%", "descricao": "Ficha técnica fornecedor"})
+        detalhes.append({"parametro": "Teor de Cinzas", "status": st_c, "valor": c, "unidade": "%", "limite": "<= 15,0%", "descricao": "Controle de sais minerais"})
 
     decisoes = [d["status"] for d in detalhes]
     if "Reprovado" in decisoes:
@@ -158,7 +221,7 @@ def gerar_html_certificado(
   <div class="cert">
     <div class="header">
       <h1>QUALIHUB</h1>
-      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Certificado Digital de Conformidade — Recebimento de Insumos</p>
+      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Certificado Digital de Conformidade — Derivados de Milho e Ingredientes</p>
     </div>
     <div class="grid">
       <div><strong>Fornecedor:</strong> {fornecedor}<br/><strong>Insumo:</strong> {insumo}<br/><strong>Lote:</strong> {lote}</div>
@@ -176,7 +239,7 @@ def gerar_html_certificado(
     </table>
     <div class="sigs">
       <div class="sig">Assinatura do Analista<br/><em>{analista}</em></div>
-      <div class="sig">Controle de Qualidade<br/><em>QualiHub SaaS</em></div>
+      <div class="sig">Controle de Qualidade<br/><em>QualiHub Indústria</em></div>
     </div>
     <div class="footer">
       Documento gerado eletronicamente pelo QualiHub • © {datetime.now().year}

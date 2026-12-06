@@ -113,7 +113,25 @@ export default function AgendamentosPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="label-field">Tipo de Insumo *</label>
-              <input className="input-field" value={form.tipo_insumo} onChange={(e) => setForm({ ...form, tipo_insumo: e.target.value })} required />
+              <select
+                className="input-field"
+                value={form.tipo_insumo}
+                onChange={(e) => setForm({ ...form, tipo_insumo: e.target.value })}
+                required
+              >
+                {[
+                  "Milho em Grão",
+                  "Milho de Pipoca",
+                  "Amido de Milho",
+                  "Farinha de Milho (Fubá)",
+                  "Canjiquinha / Grits de Milho",
+                  "Sal Refinado Iodado",
+                  "Especiarias e Condimentos",
+                  "Aroma de Queijo / Tempero Pronto",
+                ].map((ins) => (
+                  <option key={ins} value={ins}>{ins}</option>
+                ))}
+              </select>
             </div>
             <div>
               <label className="label-field">Quantidade Esperada (Kg) *</label>
