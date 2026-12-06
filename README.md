@@ -11,6 +11,14 @@
 
 ---
 
+### 🚀 Aplicação em Produção
+
+* **Frontend (Vercel):** **[https://sistema-qualidade-chi.vercel.app](https://sistema-qualidade-chi.vercel.app)**
+* **Banco de Dados:** PostgreSQL gerenciado na nuvem (**Neon**)
+* **Backend / API:** FastAPI hospedado no **Render** *(deploy automático via branch `main`)*
+
+---
+
 ## 🏗️ Arquitetura Monorepo
 
 ```
