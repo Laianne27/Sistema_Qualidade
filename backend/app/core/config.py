@@ -3,7 +3,12 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parents[2]
+REPO_DIR = BASE_DIR.parent
+
+# Carrega primeiro backend/.env e depois sobrescreve com .env.local (gerado pelo Neon CLI) se existir
 load_dotenv(BASE_DIR / ".env")
+if (REPO_DIR / ".env.local").exists():
+    load_dotenv(REPO_DIR / ".env.local", override=True)
 
 
 def _normalizar_database_url(url: str) -> str:

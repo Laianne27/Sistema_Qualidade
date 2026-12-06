@@ -13,11 +13,14 @@ __pycache__/
 
 # Variáveis de ambiente e segredos
 .env
+.env.local
+.neon
 backend/.env
 frontend/.env.local
 .streamlit/secrets.toml
 
-# Frontend Next.js / Node
+# Node / Frontend Next.js
+node_modules/
 frontend/node_modules/
 frontend/.next/
 frontend/out/
@@ -26,3 +29,6 @@ frontend/next-env.d.ts
 # Arquivos de sistema operacional
 .DS_Store
 Thumbs.db
+.neon
+node_modules/
+.env.local
