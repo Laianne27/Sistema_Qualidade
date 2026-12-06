@@ -29,6 +29,10 @@ class AnalisePreviewRequest(BaseModel):
     teor_cinzas: float | None = None
     teor_ferro: float | None = None
     parametros: dict[str, float] | None = None
+    classificacao_mapa: dict[str, str] | None = None
+    coa: dict[str, bool] | None = None
+    pmg: dict[str, float] | None = None
+    curva_peneiras: dict[str, float] | None = None
 
 
 class AnaliseCreate(AnalisePreviewRequest):
@@ -54,7 +58,19 @@ def preview_analise(
     payload: AnalisePreviewRequest,
     _: dict = Depends(require_roles("Administrador", "Laboratório")),
 ):
-    return avaliar_analise(**payload.model_dump())
+    return avaliar_analise(
+        insumo=payload.insumo,
+        umidade=payload.umidade,
+        pureza=payload.pureza,
+        aflatoxina=payload.aflatoxina,
+        capacidade_expansao=payload.capacidade_expansao,
+        peso_hectolitrico=payload.peso_hectolitrico,
+        teor_cinzas=payload.teor_cinzas,
+        teor_ferro=payload.teor_ferro,
+        parametros=payload.parametros,
+        classificacao_mapa=payload.classificacao_mapa,
+        coa=payload.coa,
+    )
 
 
 @router.get("")
@@ -117,9 +133,20 @@ def registrar_analise(
         teor_cinzas=payload.teor_cinzas,
         teor_ferro=payload.teor_ferro,
         parametros=params_dict,
+        classificacao_mapa=payload.classificacao_mapa,
+        coa=payload.coa,
     )
     status_final = avaliacao["status_final"]
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    extras_bundle = {
+        "parametros": params_dict,
+        "classificacao_mapa": payload.classificacao_mapa or {},
+        "tipo_mapa": avaliacao.get("tipo_mapa"),
+        "coa": payload.coa or {},
+        "pmg": payload.pmg or {},
+        "curva_peneiras": payload.curva_peneiras or {},
+    }
 
     analise = Analise(
         fornecedor_id=forn.id,
@@ -133,7 +160,7 @@ def registrar_analise(
         peso_hectolitrico=params_dict.get("peso_hectolitrico", payload.peso_hectolitrico),
         teor_cinzas=params_dict.get("teor_cinzas", payload.teor_cinzas),
         teor_ferro=params_dict.get("teor_ferro", payload.teor_ferro),
-        parametros_extras=json.dumps(params_dict, ensure_ascii=False) if params_dict else None,
+        parametros_extras=json.dumps(extras_bundle, ensure_ascii=False),
         status_lote=status_final,
         analista=payload.analista.strip(),
         data_hora=agora,
@@ -193,7 +220,12 @@ def baixar_certificado(
     if not row:
         raise HTTPException(status_code=404, detail="Análise não encontrada.")
     a, fnome = row
-    extras = json.loads(a.parametros_extras) if a.parametros_extras else None
+    raw_extras = json.loads(a.parametros_extras) if a.parametros_extras else {}
+    params_saved = raw_extras.get("parametros", raw_extras) if isinstance(raw_extras, dict) else {}
+    class_mapa = raw_extras.get("classificacao_mapa") if isinstance(raw_extras, dict) else None
+    coa_saved = raw_extras.get("coa") if isinstance(raw_extras, dict) else None
+    pmg_saved = raw_extras.get("pmg") if isinstance(raw_extras, dict) else None
+
     avaliacao = avaliar_analise(
         insumo=a.insumo,
         umidade=a.umidade,
@@ -203,7 +235,9 @@ def baixar_certificado(
         peso_hectolitrico=a.peso_hectolitrico,
         teor_cinzas=a.teor_cinzas,
         teor_ferro=a.teor_ferro,
-        parametros=extras,
+        parametros=params_saved,
+        classificacao_mapa=class_mapa,
+        coa=coa_saved,
     )
     html = gerar_html_certificado(
         fornecedor=fnome,
@@ -215,6 +249,9 @@ def baixar_certificado(
         status_final=a.status_lote,
         detalhes=avaliacao["detalhes"],
         legislacoes=avaliacao.get("legislacoes"),
+        tipo_mapa=avaliacao.get("tipo_mapa"),
+        classificacao_mapa=class_mapa,
+        pmg_info=pmg_saved,
     )
     return HTMLResponse(
         content=html,

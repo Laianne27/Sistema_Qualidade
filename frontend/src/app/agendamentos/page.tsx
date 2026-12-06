@@ -25,7 +25,7 @@ export default function AgendamentosPage() {
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
   const [form, setForm] = useState({
     fornecedor_cnpj: "",
-    tipo_insumo: "Milho em Grão",
+    tipo_insumo: "Milho em grãos",
     quantidade_esperada: 36000,
     placa_caminhao: "",
     nome_motorista: "",
@@ -120,14 +120,20 @@ export default function AgendamentosPage() {
                 required
               >
                 {[
-                  "Milho em Grão",
-                  "Milho de Pipoca",
-                  "Amido de Milho",
-                  "Farinha de Milho (Fubá)",
-                  "Canjiquinha / Grits de Milho",
-                  "Sal Refinado Iodado",
-                  "Especiarias e Condimentos",
-                  "Aroma de Queijo / Tempero Pronto",
+                  "Milho em grãos",
+                  "Milho de pipoca",
+                  "Canjica branca",
+                  "Amido de milho",
+                  "Pimenta-do-reino",
+                  "Extrato de urucum",
+                  "Semente de urucum",
+                  "Cominho",
+                  "Louro",
+                  "Orégano",
+                  "Aroma de cebola",
+                  "Aroma de alho",
+                  "Realçador de sabor",
+                  "Sal (refinado/moído)",
                 ].map((ins) => (
                   <option key={ins} value={ins}>{ins}</option>
                 ))}

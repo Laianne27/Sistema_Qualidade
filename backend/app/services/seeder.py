@@ -40,28 +40,28 @@ FORNECEDORES_20 = [
     ("MixSeasonings Alimentos S/A", "90.109.876/0001-21", "Av. das Indústrias, 1500, Campinas - SP", "tecnica@mixseasonings.com.br", "(19) 3241-8080"),
 ]
 
-# Mapeia cada fornecedor aos insumos que ele realmente fornece
+# Mapeia cada fornecedor aos insumos oficiais do catálogo (14 matérias-primas — sem Fubá e sem Canjiquinha)
 FORNECEDOR_INSUMOS = [
-    ["Milho em Grão", "Canjiquinha / Grits de Milho"],
-    ["Milho em Grão", "Milho de Pipoca"],
-    ["Farinha de Milho (Fubá)", "Canjiquinha / Grits de Milho"],
-    ["Milho de Pipoca"],
-    ["Amido de Milho"],
-    ["Amido de Milho", "Farinha de Milho (Fubá)"],
-    ["Sal Refinado Iodado"],
-    ["Sal Refinado Iodado"],
-    ["Especiarias e Condimentos"],
-    ["Especiarias e Condimentos", "Aroma de Queijo / Tempero Pronto"],
-    ["Aroma de Queijo / Tempero Pronto"],
-    ["Farinha de Milho (Fubá)", "Milho em Grão"],
-    ["Canjiquinha / Grits de Milho", "Milho em Grão"],
-    ["Milho em Grão"],
-    ["Milho em Grão", "Milho de Pipoca"],
-    ["Milho de Pipoca"],
-    ["Especiarias e Condimentos"],
-    ["Farinha de Milho (Fubá)"],
-    ["Amido de Milho", "Canjiquinha / Grits de Milho"],
-    ["Aroma de Queijo / Tempero Pronto", "Especiarias e Condimentos"],
+    ["Milho em grãos"],
+    ["Milho em grãos", "Milho de pipoca"],
+    ["Milho em grãos", "Canjica branca"],
+    ["Milho de pipoca"],
+    ["Amido de milho"],
+    ["Amido de milho"],
+    ["Sal (refinado/moído)"],
+    ["Sal (refinado/moído)"],
+    ["Pimenta-do-reino", "Cominho"],
+    ["Extrato de urucum", "Semente de urucum"],
+    ["Aroma de cebola", "Aroma de alho"],
+    ["Canjica branca", "Milho em grãos"],
+    ["Canjica branca"],
+    ["Milho em grãos"],
+    ["Milho em grãos", "Milho de pipoca"],
+    ["Milho de pipoca"],
+    ["Louro", "Orégano"],
+    ["Pimenta-do-reino", "Orégano"],
+    ["Amido de milho"],
+    ["Realçador de sabor", "Aroma de cebola", "Aroma de alho"],
 ]
 
 NOMES_MOTORISTAS = [
@@ -92,46 +92,46 @@ ANALISTAS = ["Roberto Souza", "Ana Lúcia", "Camila Fernandes", "Diego Martins"]
 
 
 def _gerar_umidade_por_insumo(insumo: str, status_q: str, rng: random.Random) -> float:
-    if insumo == "Sal Refinado Iodado":
+    if insumo in ("Sal (refinado/moído)", "Realçador de sabor"):
         if status_q == "Aprovado":
-            return round(rng.uniform(0.15, 0.48), 2)
+            return round(rng.uniform(0.15, 0.45), 2)
         if status_q == "Aprovado com Restrição":
             return round(rng.uniform(0.55, 0.95), 2)
-        return round(rng.uniform(1.1, 1.8), 2)
-    if insumo == "Aroma de Queijo / Tempero Pronto":
+        return round(rng.uniform(1.1, 1.7), 2)
+    if insumo in ("Aroma de cebola", "Aroma de alho"):
         if status_q == "Aprovado":
             return round(rng.uniform(3.5, 5.8), 1)
         if status_q == "Aprovado com Restrição":
             return round(rng.uniform(6.2, 7.4), 1)
         return round(rng.uniform(7.8, 9.2), 1)
-    if insumo == "Especiarias e Condimentos":
+    if insumo == "Extrato de urucum":
         if status_q == "Aprovado":
-            return round(rng.uniform(8.5, 11.8), 1)
+            return round(rng.uniform(5.2, 7.8), 1)
         if status_q == "Aprovado com Restrição":
-            return round(rng.uniform(12.1, 12.9), 1)
-        return round(rng.uniform(13.3, 14.8), 1)
-    if insumo == "Milho de Pipoca":
+            return round(rng.uniform(8.2, 9.8), 1)
+        return round(rng.uniform(10.5, 12.0), 1)
+    if insumo in ("Pimenta-do-reino", "Semente de urucum", "Cominho", "Louro", "Orégano"):
         if status_q == "Aprovado":
-            return round(rng.uniform(13.5, 14.5), 1)
-        return round(rng.choice([rng.uniform(11.8, 13.2), rng.uniform(14.8, 16.0)]), 1)
-    if insumo == "Canjiquinha / Grits de Milho":
-        if status_q == "Aprovado":
-            return round(rng.uniform(11.2, 13.4), 1)
+            return round(rng.uniform(7.8, 10.2), 1)
         if status_q == "Aprovado com Restrição":
-            return round(rng.uniform(13.6, 14.4), 1)
-        return round(rng.uniform(14.8, 16.2), 1)
-    # Milho em Grão, Amido de Milho, Farinha de Milho (Fubá)
+            return round(rng.uniform(10.8, 11.9), 1)
+        return round(rng.uniform(12.5, 14.2), 1)
+    if insumo == "Milho de pipoca":
+        if status_q == "Aprovado":
+            return round(rng.uniform(12.6, 13.9), 1)
+        return round(rng.choice([rng.uniform(11.2, 12.3), rng.uniform(14.3, 15.6)]), 1)
+    # Milho em grãos, Canjica branca, Amido de milho
     if status_q == "Aprovado":
         return round(rng.uniform(11.4, 13.9), 1)
     if status_q == "Aprovado com Restrição":
-        return round(rng.uniform(14.1, 15.0), 1)
-    return round(rng.uniform(15.2, 16.6), 1)
+        return round(rng.uniform(14.1, 14.9), 1)
+    return round(rng.uniform(15.2, 16.5), 1)
 
 
 def _volume_por_insumo(insumo: str, rng: random.Random) -> float:
-    if insumo in ("Especiarias e Condimentos", "Aroma de Queijo / Tempero Pronto"):
-        return float(rng.choice([4000, 6000, 8000, 12000]))
-    if insumo in ("Sal Refinado Iodado", "Amido de Milho"):
+    if insumo in ("Pimenta-do-reino", "Extrato de urucum", "Semente de urucum", "Cominho", "Louro", "Orégano", "Aroma de cebola", "Aroma de alho", "Realçador de sabor"):
+        return float(rng.choice([2000, 4000, 6000, 8000]))
+    if insumo in ("Sal (refinado/moído)", "Amido de milho"):
         return float(rng.choice([18000, 24000, 28000, 32000]))
     return float(rng.choice([30000, 36000, 40000, 45000, 48000]))
 
