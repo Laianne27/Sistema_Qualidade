@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import require_roles
-from app.models.entities import Agendamento, Analise, Fornecedor, PedidoCompra, WebhookConfig, WebhookLog
+from app.models.entities import Agendamento, Analise, Fornecedor, PedidoCompra, Pesagem, WebhookConfig, WebhookLog
 from app.routers.auth import formatar_cnpj
 from app.services.webhooks import disparar_webhook_url
 
@@ -25,6 +25,13 @@ class WebhookCreate(BaseModel):
 
 class WebhookTestRequest(BaseModel):
     url: str
+
+
+class PesagemExternaRequest(BaseModel):
+    nota_fiscal: str
+    peso_bruto: float
+    peso_tara: float
+    origem_sistema: str = "Software Balança Externa"
 
 
 @router.post("/xml-nfe")
@@ -300,6 +307,72 @@ def listar_logs_webhooks(
         }
         for lg in logs
     ]
+
+
+@router.post("/pesagem-balanca")
+def receber_pesagem_balanca_externa(
+    payload: PesagemExternaRequest,
+    db: Session = Depends(get_db),
+    _: dict = Depends(require_roles("Administrador", "Portaria")),
+):
+    """
+    Recebe automaticamente o ticket de pesagem (Bruto e Tara) enviado por softwares
+    externos de balança rodoviária (Toledo, Filizola, Saturno, Líder) e cruza com a NF.
+    """
+    if payload.peso_bruto <= 0 or payload.peso_tara <= 0 or payload.peso_tara >= payload.peso_bruto:
+        raise HTTPException(status_code=400, detail="Peso bruto deve ser maior que o peso tara e ambos positivos.")
+
+    ag = db.query(Agendamento).filter(Agendamento.nota_fiscal == payload.nota_fiscal.strip()).first()
+    if not ag:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Agendamento com Nota Fiscal '{payload.nota_fiscal}' não encontrado.",
+        )
+
+    peso_liquido = payload.peso_bruto - payload.peso_tara
+    peso_nf = ag.quantidade_esperada
+    diferenca_kg = peso_liquido - peso_nf
+    diferenca_pct = round((diferenca_kg / peso_nf) * 100, 2) if peso_nf > 0 else 0.0
+    agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    pesagem = db.query(Pesagem).filter(Pesagem.agendamento_id == ag.id).first()
+    if pesagem:
+        pesagem.peso_bruto = payload.peso_bruto
+        pesagem.peso_tara = payload.peso_tara
+        pesagem.peso_liquido = peso_liquido
+        pesagem.peso_nota_fiscal = peso_nf
+        pesagem.diferenca_percentual = diferenca_pct
+        pesagem.data_hora_saida = agora
+    else:
+        pesagem = Pesagem(
+            agendamento_id=ag.id,
+            peso_bruto=payload.peso_bruto,
+            peso_tara=payload.peso_tara,
+            peso_liquido=peso_liquido,
+            peso_nota_fiscal=peso_nf,
+            diferenca_percentual=diferenca_pct,
+            data_hora_entrada=agora,
+            data_hora_saida=agora,
+        )
+        db.add(pesagem)
+
+    if ag.status not in ("Quarentena", "Reprovado", "Aprovado com Desvio"):
+        ag.status = "Concluído"
+
+    db.commit()
+    return {
+        "origem": payload.origem_sistema,
+        "nota_fiscal": ag.nota_fiscal,
+        "placa": ag.placa_caminhao,
+        "peso_bruto": payload.peso_bruto,
+        "peso_tara": payload.peso_tara,
+        "peso_liquido": peso_liquido,
+        "peso_nota_fiscal": peso_nf,
+        "diferenca_kg": round(diferenca_kg, 2),
+        "diferenca_percentual": diferenca_pct,
+        "fora_tolerancia": abs(diferenca_pct) > 0.5,
+        "status_agendamento": ag.status,
+    }
 
 
 @router.get("/laudos")

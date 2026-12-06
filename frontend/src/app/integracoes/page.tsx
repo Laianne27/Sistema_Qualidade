@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { FileCode2, Plug, Send, Trash2, Upload } from "lucide-react";
+import { FileCode2, Plug, Scale, Send, Trash2, Upload } from "lucide-react";
 import { API_URL, apiFetch, formatKg } from "@/lib/api";
 
 interface PedidoConciliado {
@@ -20,11 +20,12 @@ interface WebhookItem { id: number; nome: string; url: string; evento: string; a
 interface WebhookLogItem { id: number; data_hora: string; evento: string; url: string; status_code: number; sucesso: boolean; resposta: string; }
 
 export default function IntegracoesPage() {
-  const [aba, setAba] = useState<"xml" | "csv" | "webhooks" | "api">("xml");
+  const [aba, setAba] = useState<"xml" | "csv" | "balanca" | "webhooks" | "api">("xml");
   const [pedidos, setPedidos] = useState<PedidoConciliado[]>([]);
   const [hooks, setHooks] = useState<WebhookItem[]>([]);
   const [logs, setLogs] = useState<WebhookLogItem[]>([]);
   const [whForm, setWhForm] = useState({ nome: "", url: "", evento: "todos" });
+  const [balForm, setBalForm] = useState({ nota_fiscal: "", peso_bruto: 51000, peso_tara: 15000, origem_sistema: "Toledo Guardian / Software Balança" });
   const [testUrl, setTestUrl] = useState("https://httpbin.org/post");
   const [msg, setMsg] = useState("");
 
@@ -98,6 +99,7 @@ export default function IntegracoesPage() {
         {[
           { id: "xml", label: "XML NF-e" },
           { id: "csv", label: "Pedidos ERP (CSV)" },
+          { id: "balanca", label: "Balança Externa" },
           { id: "webhooks", label: "Webhooks Reais" },
           { id: "api", label: "API REST & Swagger" },
         ].map((t) => (
@@ -177,6 +179,104 @@ export default function IntegracoesPage() {
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+      )}
+
+      {aba === "balanca" && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setMsg("");
+              try {
+                const res = await apiFetch<{
+                  nota_fiscal: string;
+                  peso_liquido: number;
+                  diferenca_percentual: number;
+                  fora_tolerancia: boolean;
+                }>("/integracoes/pesagem-balanca", {
+                  method: "POST",
+                  body: JSON.stringify(balForm),
+                });
+                setMsg(
+                  `Ticket da balança integrado para ${res.nota_fiscal}! Líquido: ${formatKg(res.peso_liquido)} (Desvio: ${res.diferenca_percentual}%${res.fora_tolerancia ? " — FORA DA TOLERÂNCIA" : " — OK"}).`
+                );
+              } catch (err: unknown) {
+                setMsg(err instanceof Error ? err.message : "Erro ao integrar pesagem.");
+              }
+            }}
+            className="card space-y-4 p-6"
+          >
+            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              <Scale className="h-4 w-4 text-brand-700" /> Receber Peso de Balança Externa
+            </h2>
+            <p className="text-xs text-slate-500">
+              Se a fábrica já possui software próprio de balança (Toledo, Filizola, Saturno), ele pode enviar o peso bruto e a tara automaticamente para o QualiHub cruzar com a Nota Fiscal e a Qualidade.
+            </p>
+            <div>
+              <label className="label-field">Nota Fiscal do Agendamento *</label>
+              <input
+                className="input-field"
+                placeholder="Ex: NF-261206-01"
+                value={balForm.nota_fiscal}
+                onChange={(e) => setBalForm({ ...balForm, nota_fiscal: e.target.value })}
+                required
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="label-field">Peso Bruto (Kg) *</label>
+                <input
+                  type="number"
+                  step="50"
+                  className="input-field"
+                  value={balForm.peso_bruto}
+                  onChange={(e) => setBalForm({ ...balForm, peso_bruto: Number(e.target.value) })}
+                  required
+                />
+              </div>
+              <div>
+                <label className="label-field">Peso Tara (Kg) *</label>
+                <input
+                  type="number"
+                  step="50"
+                  className="input-field"
+                  value={balForm.peso_tara}
+                  onChange={(e) => setBalForm({ ...balForm, peso_tara: Number(e.target.value) })}
+                  required
+                />
+              </div>
+            </div>
+            <div>
+              <label className="label-field">Sistema de Origem</label>
+              <input
+                className="input-field"
+                value={balForm.origem_sistema}
+                onChange={(e) => setBalForm({ ...balForm, origem_sistema: e.target.value })}
+              />
+            </div>
+            <button type="submit" className="btn-primary w-full">
+              Simular Envio do Software da Balança
+            </button>
+          </form>
+
+          <div className="card space-y-4 p-6">
+            <h3 className="text-base font-semibold text-slate-900">Endpoint de Integração Direta (TI / Balança)</h3>
+            <p className="text-xs text-slate-500">
+              O integrador da balança ou um script leve na guarita faz um <code>POST</code> com o ticket assim que o caminhão sai da balança:
+            </p>
+            <pre className="overflow-x-auto rounded-xl bg-slate-900 p-4 text-xs text-slate-100">
+{`curl -X POST "${API_URL}/integracoes/pesagem-balanca" \\
+  -H "Authorization: Bearer SEU_TOKEN_JWT" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "nota_fiscal": "NF-261206-01",
+    "peso_bruto": 51000,
+    "peso_tara": 15000,
+    "origem_sistema": "Toledo Guardian"
+  }'`}
+            </pre>
           </div>
         </div>
       )}
