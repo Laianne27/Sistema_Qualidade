@@ -108,4 +108,4 @@ def executar_seed(
     _: dict = Depends(require_roles("Administrador")),
 ):
     resumo = popular_banco(db, limpar_tabelas=True)
-    return {"message": "Banco de dados populado com 90 dias de histórico realista!", "resumo": resumo}
+    return {"message": "Banco de dados populado com todo o ano de 2026 (20 fornecedores) e próxima semana!", "resumo": resumo}

@@ -135,7 +135,7 @@ export default function DashboardPage() {
         {user.perfil === "Administrador" && (
           <button onClick={handleSeed} disabled={seeding} className="btn-secondary">
             <DatabaseZap className="h-4 w-4 text-brand-600 dark:text-brand-400" />
-            {seeding ? "Gerando 90 dias..." : "Popular 90 Dias de Dados"}
+            {seeding ? "Gerando 2026 inteiro..." : "Popular 2026 (20 Fornecedores)"}
           </button>
         )}
       </div>

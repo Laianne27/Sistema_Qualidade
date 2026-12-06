@@ -9,7 +9,7 @@ from app.models.entities import Agendamento, Fornecedor, PedidoCompra
 
 router = APIRouter(prefix="/agendamentos", tags=["Agendamentos e Janelas"])
 
-CAPACIDADE_MAXIMA_DIARIA = 5
+CAPACIDADE_MAXIMA_DIARIA = 15
 
 
 class AgendamentoCreate(BaseModel):
@@ -86,7 +86,7 @@ def consultar_capacidade(
         "ocupadas": total_global,
         "capacidade_maxima": CAPACIDADE_MAXIMA_DIARIA,
         "percentual": min(100, int((total_global / CAPACIDADE_MAXIMA_DIARIA) * 100)),
-        "status_doca": "esgotada" if total_global >= CAPACIDADE_MAXIMA_DIARIA else ("critica" if total_global >= 4 else "disponivel"),
+        "status_doca": "esgotada" if total_global >= CAPACIDADE_MAXIMA_DIARIA else ("critica" if total_global >= 12 else "disponivel"),
         "pedidos_erp": pedidos_abertos,
     }
 
